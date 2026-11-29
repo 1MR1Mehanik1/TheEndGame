@@ -150,6 +150,8 @@ public final class BookProgress {
 
     public void addResearchPoints(int amount) { if (amount > 0) { this.researchPoints += amount; } }
 
+    public void setResearchPoints(int amount) { this.researchPoints = Math.max(0, amount); }
+
     public void completeTheory(ResourceLocation theory) { this.theories.add(theory); }
 
     public void markCrafted(ResourceLocation item) { this.crafted.add(item); }

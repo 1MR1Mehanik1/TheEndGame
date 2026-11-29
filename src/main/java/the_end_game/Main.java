@@ -10,6 +10,9 @@ import the_end_game.init.block.table.Table;
 import the_end_game.init.block.table_theories.TableTheories;
 import the_end_game.init.research.ResearchInteraction;
 import the_end_game.init.research.Researches;
+import the_end_game.trade.WitchEvents;
+import the_end_game.trade.WitchTradeHandler;
+import the_end_game.trade.WitchTrades;
 
 @Mod(Main.MOD_ID)
 public class Main {
@@ -21,7 +24,9 @@ public class Main {
         InitEtericon.register(modBus);
         InitBlock.register(modBus);
         InitMenu.register(modBus);
+        InitPlayerVariables.register(modBus);
         Researches.register();
+        WitchTrades.register();
 
         Vanilla3x3Events.register(modBus);
         addEventBus();
@@ -32,5 +37,10 @@ public class Main {
         NeoForge.EVENT_BUS.addListener(TableTheories::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(ResearchInteraction::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(ResearchInteraction::onEntityInteract);
+        NeoForge.EVENT_BUS.addListener(WitchTradeHandler::onEntityInteract);
+        NeoForge.EVENT_BUS.addListener(WitchEvents::onChangeTarget);
+        NeoForge.EVENT_BUS.addListener(WitchEvents::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(WitchEvents::onTick);
+        NeoForge.EVENT_BUS.addListener(WitchEvents::onDeath);
     }
 }

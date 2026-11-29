@@ -25,6 +25,7 @@ public class InitCreativeTabs {
                         output.accept(InitItem.WRITING_FEATHER);
                         output.accept(InitItem.RESEARCH_READY);
                         output.accept(InitItem.THEORY);
+                        output.accept(InitItem.WITCH_AMULET);
 
                         //=============[Block]=============
                         output.accept(InitBlock.TABLE);

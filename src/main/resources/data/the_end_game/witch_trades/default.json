@@ -1,0 +1,200 @@
+{
+  "levels": [
+    {
+      "min_reputation": 0,
+      "trade_level": 0,
+      "patterns": [
+        {
+          "trades": [
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 1,
+              "result": "minecraft:glowstone_dust",
+              "result_count": 2,
+              "max_uses": 12
+            },
+            {
+              "cost": "minecraft:redstone",
+              "cost_count": 4,
+              "result": "minecraft:emerald",
+              "result_count": 1,
+              "max_uses": 12
+            }
+          ]
+        },
+        {
+          "trades": [
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 1,
+              "result": "minecraft:gunpowder",
+              "result_count": 2,
+              "max_uses": 12
+            },
+            {
+              "cost": "minecraft:coal",
+              "cost_count": 4,
+              "result": "minecraft:emerald",
+              "result_count": 1,
+              "max_uses": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "min_reputation": 25,
+      "trade_level": 1,
+      "patterns": [
+        {
+          "trades": [
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 1,
+              "result": "minecraft:spider_eye",
+              "result_count": 2,
+              "max_uses": 12
+            },
+            {
+              "cost": "minecraft:sugar",
+              "cost_count": 3,
+              "result": "minecraft:emerald",
+              "result_count": 1,
+              "max_uses": 12
+            }
+          ]
+        },
+        {
+          "trades": [
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 1,
+              "result": "minecraft:slime_ball",
+              "result_count": 2,
+              "max_uses": 12
+            },
+            {
+              "cost": "minecraft:glass_bottle",
+              "cost_count": 3,
+              "result": "minecraft:emerald",
+              "result_count": 1,
+              "max_uses": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "min_reputation": 50,
+      "trade_level": 2,
+      "patterns": [
+        {
+          "trades": [
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 2,
+              "result": "minecraft:blaze_powder",
+              "result_count": 1,
+              "max_uses": 12
+            },
+            {
+              "cost": "minecraft:glass_bottle",
+              "cost_count": 3,
+              "result": "minecraft:emerald",
+              "result_count": 1,
+              "max_uses": 12
+            }
+          ]
+        },
+        {
+          "trades": [
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 2,
+              "result": "minecraft:glistering_melon_slice",
+              "result_count": 1,
+              "max_uses": 12
+            },
+            {
+              "cost": "minecraft:glowstone_dust",
+              "cost_count": 3,
+              "result": "minecraft:emerald",
+              "result_count": 1,
+              "max_uses": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "min_reputation": 75,
+      "trade_level": 3,
+      "patterns": [
+        {
+          "trades": [
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 5,
+              "result": "minecraft:ghast_tear",
+              "result_count": 1,
+              "max_uses": 12
+            },
+            {
+              "cost": "minecraft:glowstone",
+              "cost_count": 4,
+              "result": "minecraft:emerald",
+              "result_count": 2,
+              "max_uses": 12
+            }
+          ]
+        },
+        {
+          "trades": [
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 5,
+              "result": "minecraft:ender_pearl",
+              "result_count": 1,
+              "max_uses": 12
+            },
+            {
+              "cost": "minecraft:redstone_block",
+              "cost_count": 2,
+              "result": "minecraft:emerald",
+              "result_count": 2,
+              "max_uses": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "min_reputation": 100,
+      "trade_level": 4,
+      "patterns": [
+        {
+          "trades": [
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 8,
+              "result": "minecraft:golden_apple",
+              "result_count": 1,
+              "max_uses": 12
+            }
+          ]
+        },
+        {
+          "trades": [
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 10,
+              "result": "minecraft:experience_bottle",
+              "result_count": 3,
+              "max_uses": 12
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

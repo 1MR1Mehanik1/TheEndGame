@@ -76,11 +76,23 @@ public final class EntryAccess {
     }
 
     public static boolean canPayStage(BookEntry entry, BookProgress progress) {
+        return canPayStage(entry, progress, progress.researchPoints());
+    }
+
+    public static boolean canPayStage(BookEntry entry, BookProgress progress, int research) {
         List<UnlockCondition> stage = currentStage(entry, progress);
         if (stage.isEmpty()) { return false; }
         int cost = researchCost(stage);
         if (cost <= 0) { return false; }
-        return stageUnlocked(stage, progress) && progress.researchPoints() >= cost;
+        return stageUnlocked(stage, progress) && research >= cost;
+    }
+
+    public static UnlockCondition.Research findResearch(BookEntry entry, BookProgress progress, int research) {
+        if (!progress.requirementsMet(entry)) { return null; }
+        for (UnlockCondition condition : entry.unlocks()) {
+            if (condition instanceof UnlockCondition.Research value && research >= value.points()) { return value; }
+        }
+        return null;
     }
 
     public static int chapterTotal(BookChapter chapter, BookCatalog catalog) {

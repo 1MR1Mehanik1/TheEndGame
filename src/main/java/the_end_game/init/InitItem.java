@@ -35,6 +35,7 @@ public class InitItem {
     public static final DeferredItem<WritingFeather> WRITING_FEATHER = ITEMS.register("writing_feather", () -> new WritingFeather(new Item.Properties().stacksTo(1).durability(20)));
     public static final DeferredItem<Item> RESEARCH_READY = ITEMS.register("research_ready", () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<TheoryItem> THEORY = ITEMS.register("theory", () -> new TheoryItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> WITCH_AMULET = ITEMS.register("witch_amulet", () -> new Item(new Item.Properties().stacksTo(1).durability(70)));
 
     private static <T> DeferredHolder<DataComponentType<?>, DataComponentType<T>> registerData(String name, UnaryOperator<DataComponentType.Builder<T>> builderOperator) { return DATA_COMPONENTS.register(name, () -> builderOperator.apply(DataComponentType.builder()).build()); }
     public static Iterable<Item> getItems() { return ITEMS.getEntries().stream().map(Holder::value).toList(); }
