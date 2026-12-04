@@ -3,7 +3,7 @@ package the_end_game.init.item.etericon.event;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import the_end_game.init.item.etericon.api.EtericonApi;
+import the_end_game.init.item.etericon.EtericonApi;
 
 public final class EtericonProgressEvents {
     public static void onCrafted(PlayerEvent.ItemCraftedEvent event) {

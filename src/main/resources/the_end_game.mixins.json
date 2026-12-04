@@ -1,17 +1,17 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "the_end_game.handler.vanilla_3x3.mixin",
+  "package": "the_end_game.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "CraftingMenuMixin",
-    "AbstractContainerMenuMixin",
-    "SlotMixin",
-    "ResultSlotMixin",
-    "RecipeManagerMixin"
+    "vanilla_3x3.CraftingMenuMixin",
+    "vanilla_3x3.AbstractContainerMenuMixin",
+    "vanilla_3x3.SlotMixin",
+    "vanilla_3x3.ResultSlotMixin",
+    "vanilla_3x3.RecipeManagerMixin"
   ],
   "client": [
-    "AbstractContainerScreenMixin"
+    "vanilla_3x3.AbstractContainerScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

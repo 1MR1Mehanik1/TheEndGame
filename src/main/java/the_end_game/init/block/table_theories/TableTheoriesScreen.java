@@ -12,16 +12,16 @@ import the_end_game.Main;
 import the_end_game.init.InitItem;
 
 public class TableTheoriesScreen extends AbstractContainerScreen<TableTheoriesMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Main.MOD_ID, "textures/gui/table_theories_gui.png");
-    private static final ResourceLocation INVENTORY = ResourceLocation.withDefaultNamespace("textures/gui/container/inventory.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Main.MOD_ID, "textures/other/gui/table_theories_gui.png");
+//    private static final ResourceLocation INVENTORY = ResourceLocation.withDefaultNamespace("textures/gui/container/inventory.png");
 
-    private static final int TEXTURE_WIDTH = 209;
-    private static final int TEXTURE_HEIGHT = 191;
+    private static final int TEXTURE_WIDTH = 512;
+    private static final int TEXTURE_HEIGHT = 512;
 
     private static final int PANEL_U = 0;
     private static final int PANEL_V = 0;
-    private static final int PANEL_WIDTH = 209;
-    private static final int PANEL_HEIGHT = 191;
+    private static final int PANEL_WIDTH = 210;
+    private static final int PANEL_HEIGHT = 276;
 
     private static final int INVENTORY_X = 17;
     private static final int INVENTORY_Y = 191;
@@ -122,19 +122,19 @@ public class TableTheoriesScreen extends AbstractContainerScreen<TableTheoriesMe
                 TEXTURE_WIDTH,
                 TEXTURE_HEIGHT
         );
-        graphics.blit(
-                INVENTORY,
-                this.leftPos + INVENTORY_X,
-                this.topPos + INVENTORY_Y,
-                INVENTORY_WIDTH,
-                INVENTORY_HEIGHT,
-                INVENTORY_U,
-                INVENTORY_V,
-                INVENTORY_WIDTH,
-                INVENTORY_HEIGHT,
-                INVENTORY_TEXTURE_WIDTH,
-                INVENTORY_TEXTURE_HEIGHT
-        );
+//        graphics.blit(
+//                INVENTORY,
+//                this.leftPos + INVENTORY_X,
+//                this.topPos + INVENTORY_Y,
+//                INVENTORY_WIDTH,
+//                INVENTORY_HEIGHT,
+//                INVENTORY_U,
+//                INVENTORY_V,
+//                INVENTORY_WIDTH,
+//                INVENTORY_HEIGHT,
+//                INVENTORY_TEXTURE_WIDTH,
+//                INVENTORY_TEXTURE_HEIGHT
+//        );
         renderGhost(graphics, 0, new ItemStack(Items.PAPER));
         renderGhost(graphics, 1, new ItemStack(InitItem.INKWELL.get()));
         renderGhost(graphics, 2, new ItemStack(InitItem.WRITING_FEATHER.get()));

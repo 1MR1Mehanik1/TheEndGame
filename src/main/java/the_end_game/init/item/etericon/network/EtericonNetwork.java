@@ -16,8 +16,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import the_end_game.init.InitItem;
-import the_end_game.init.item.etericon.EtericonAttachments;
-import the_end_game.init.item.etericon.api.EtericonApi;
+import the_end_game.init.InitPlayerVariables;
+import the_end_game.init.item.etericon.EtericonApi;
 import the_end_game.init.item.etericon.book.BookCatalog;
 import the_end_game.init.item.etericon.book.BookEntry;
 import the_end_game.init.item.etericon.book.BookJson;
@@ -27,9 +27,8 @@ import the_end_game.init.item.etericon.book.EntryAccess;
 import the_end_game.init.item.etericon.book.EntryState;
 import the_end_game.init.item.etericon.book.UnlockCondition;
 import the_end_game.init.item.etericon.client.ClientPayloadHandler;
-import the_end_game.player.PlayerVariablesApi;
+import the_end_game.init.player_variable.PlayerVariablesApi;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -74,9 +73,9 @@ public final class EtericonNetwork {
     public static void open(ServerPlayer player) {
         BookCatalog catalog = BookManager.getOrJavaOnly();
         BookProgress progress = EtericonApi.getProgress(player);
-        progress.setResearchPoints(PlayerVariablesApi.get(player).research());
+        progress.setResearchPoints(PlayerVariablesApi.get(player).researchPoint());
         progress.recalculate(catalog);
-        player.setData(EtericonAttachments.PROGRESS, progress);
+        player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
         String version = BookManager.version();
         String cached = SENT_VERSIONS.get(player.getUUID());
         String catalogJson = version.equals(cached) ? "" : BookJson.catalogToJson(catalog);
@@ -123,8 +122,8 @@ public final class EtericonNetwork {
 
     public static void sync(ServerPlayer player) {
         BookProgress progress = EtericonApi.getProgress(player);
-        progress.setResearchPoints(PlayerVariablesApi.get(player).research());
-        player.setData(EtericonAttachments.PROGRESS, progress);
+        progress.setResearchPoints(PlayerVariablesApi.get(player).researchPoint());
+        player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
         PacketDistributor.sendToPlayer(player, new ProgressPayload(progress.toJson().toString()));
     }
 
@@ -134,7 +133,7 @@ public final class EtericonNetwork {
         BookEntry entry = catalog.entry(payload.entry());
         if (entry == null) { return; }
         BookProgress progress = EtericonApi.getProgress(player);
-        int research = PlayerVariablesApi.get(player).research();
+        int research = PlayerVariablesApi.get(player).researchPoint();
         progress.setResearchPoints(research);
         progress.recalculate(catalog);
         if (entry.hasStages()) { sync(player); }
@@ -145,7 +144,7 @@ public final class EtericonNetwork {
                 PlayerVariablesApi.addResearch(player, -cost.points());
                 progress.open(entry);
                 progress.recalculate(catalog);
-                player.setData(EtericonAttachments.PROGRESS, progress);
+                player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
                 sendOpenEntry(player, entry, EntryState.OPENED);
             } else if (progress.requirementsMet(entry) && hasResearch(entry)) {
                 player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8F, 1.0F);
@@ -157,7 +156,7 @@ public final class EtericonNetwork {
             else {
                 progress.open(entry);
                 progress.recalculate(catalog);
-                player.setData(EtericonAttachments.PROGRESS, progress);
+                player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
                 sendOpenEntry(player, entry, EntryState.OPENED);
             }
             return;
@@ -171,7 +170,7 @@ public final class EtericonNetwork {
         BookEntry entry = catalog.entry(payload.entry());
         if (entry == null) { return; }
         BookProgress progress = EtericonApi.getProgress(player);
-        int research = PlayerVariablesApi.get(player).research();
+        int research = PlayerVariablesApi.get(player).researchPoint();
         progress.setResearchPoints(research);
         progress.recalculate(catalog);
         if (progress.stateOf(entry) != EntryState.AVAILABLE) { return; }
@@ -185,14 +184,14 @@ public final class EtericonNetwork {
             progress.setResearchPoints(research - cost);
             progress.advanceStage(entry.id());
             progress.recalculate(catalog);
-            player.setData(EtericonAttachments.PROGRESS, progress);
+            player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
             if (progress.stateOf(entry) == EntryState.OPENED) { sendOpenEntry(player, entry, EntryState.OPENED); }
             else { sync(player); }
             return;
         }
         progress.open(entry);
         progress.recalculate(catalog);
-        player.setData(EtericonAttachments.PROGRESS, progress);
+        player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
         sendOpenEntry(player, entry, EntryState.OPENED);
     }
 

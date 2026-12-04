@@ -33,6 +33,7 @@ public class InitItem {
 
     public static final DeferredItem<Inkwell> INKWELL = ITEMS.register("inkwell", () -> new Inkwell(new Item.Properties().stacksTo(1).component(DATA_INK.get(), 40), new ItemStack(Items.GLASS_BOTTLE, 1)));
     public static final DeferredItem<WritingFeather> WRITING_FEATHER = ITEMS.register("writing_feather", () -> new WritingFeather(new Item.Properties().stacksTo(1).durability(20)));
+
     public static final DeferredItem<Item> RESEARCH_READY = ITEMS.register("research_ready", () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<TheoryItem> THEORY = ITEMS.register("theory", () -> new TheoryItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> WITCH_AMULET = ITEMS.register("witch_amulet", () -> new Item(new Item.Properties().stacksTo(1).durability(70)));

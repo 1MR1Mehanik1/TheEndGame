@@ -13,7 +13,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
-import the_end_game.init.item.etericon.api.EtericonApi;
+import the_end_game.init.item.etericon.EtericonApi;
 
 import java.io.Reader;
 import java.util.ArrayList;

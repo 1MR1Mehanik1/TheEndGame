@@ -1,0 +1,77 @@
+package the_end_game.handler.witch_trade;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.monster.Witch;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import the_end_game.init.item.WitchAmulet;
+import the_end_game.init.player_variable.PlayerVariablesApi;
+
+@EventBusSubscriber
+public final class WitchEvents {
+    @SubscribeEvent public static void onEntityInteract(PlayerInteractEvent.EntityInteract e) {
+        if (!(e.getTarget() instanceof Witch witch) || !(e.getEntity() instanceof ServerPlayer player)) { return; }
+        if (!WitchAmulet.has(player)) { return; }
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.SUCCESS);
+        if (WitchAmulet.isTradeBlocked(witch, player)) {
+            player.displayClientMessage(Component.translatable("message.the_end_game.witch.hostile"), true);
+            return;
+        }
+        int reputation = PlayerVariablesApi.get(player).witchyReputation();
+        if (player.getRandom().nextFloat() < WitchTrades.refuseChance(reputation)) {
+            WitchAmulet.blockTrade(witch, player);
+            player.displayClientMessage(Component.translatable("message.the_end_game.witch.refused"), true);
+            return;
+        }
+        WitchMerchant merchant = new WitchMerchant(player, witch, reputation);
+        merchant.setTradingPlayer(player);
+        merchant.openTradingScreen(player, merchant.title(), WitchTrades.displayLevel(reputation));
+    }
+
+    @SubscribeEvent public static void onChangeTarget(LivingChangeTargetEvent e) {
+        if (!(e.getEntity() instanceof Witch witch) || !(e.getNewAboutToBeSetTarget() instanceof Player player)) { return; }
+        if (!WitchAmulet.has(player) || WitchAmulet.isProvoked(witch, player)) { return; }
+        e.setNewAboutToBeSetTarget(null);
+    }
+
+    @SubscribeEvent public static void onIncomingDamage(LivingIncomingDamageEvent e) {
+        if (!(e.getEntity() instanceof Witch witch)) { return; }
+        Player player = playerSource(e.getSource());
+        if (player != null) {
+            WitchAmulet.blockTrade(witch, player);
+            if (WitchAmulet.has(player)) {
+                WitchAmulet.provoke(witch, player);
+                witch.setTarget(player);
+            }
+        }
+    }
+
+    @SubscribeEvent public static void onTick(EntityTickEvent.Post e) {
+        if (!(e.getEntity() instanceof Witch witch) || !(witch.getTarget() instanceof Player player)) { return; }
+        if (WitchAmulet.has(player) && !WitchAmulet.isProvoked(witch, player)) { witch.setTarget(null); }
+    }
+
+    @SubscribeEvent public static void onDeath(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof Witch)) { return; }
+        Player player = playerSource(e.getSource());
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            PlayerVariablesApi.addReputation(serverPlayer, -10);
+        }
+    }
+
+    private static Player playerSource(DamageSource source) {
+        if (source.getEntity() instanceof Player player) { return player; }
+        if (source.getDirectEntity() instanceof Player player) { return player; }
+        return null;
+    }
+}

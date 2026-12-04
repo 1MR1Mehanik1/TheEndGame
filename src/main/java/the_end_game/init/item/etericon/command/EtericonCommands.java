@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import the_end_game.init.item.etericon.api.EtericonApi;
+import the_end_game.init.item.etericon.EtericonApi;
 import the_end_game.init.item.etericon.book.BookCatalog;
 import the_end_game.init.item.etericon.book.BookEntry;
 import the_end_game.init.item.etericon.book.BookManager;

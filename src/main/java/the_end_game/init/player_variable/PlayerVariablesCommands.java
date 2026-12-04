@@ -1,4 +1,4 @@
-package the_end_game.player;
+package the_end_game.init.player_variable;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -9,7 +9,9 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import the_end_game.init.item.etericon.api.EtericonApi;
+import the_end_game.init.item.etericon.EtericonApi;
+
+import java.util.function.*;
 
 public final class PlayerVariablesCommands {
     private static final int OP_LEVEL = 2;
@@ -17,11 +19,11 @@ public final class PlayerVariablesCommands {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("gc")
                 .requires(source -> source.hasPermission(OP_LEVEL))
-                .then(Commands.literal("playervariables")
-                        .then(variable("research", Variable.RESEARCH))
-                        .then(variable("mind", Variable.MIND))
-                        .then(variable("frenzy", Variable.FRENZY))
-                        .then(variable("reputation", Variable.REPUTATION))));
+                .then(Commands.literal("playerVariables")
+                        .then(variable("researchPoint", Variable.RESEARCH_POINT))
+                        .then(variable("stateMind", Variable.STATE_MIND))
+                        .then(variable("stateMindMadness", Variable.STATE_MIND_MADNESS))
+                        .then(variable("witchyReputation", Variable.WITCHY_REPUTATION))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> variable(String name, Variable variable) {
@@ -51,7 +53,7 @@ public final class PlayerVariablesCommands {
         int amount = IntegerArgumentType.getInteger(context, "amount");
         int before = variable.get(PlayerVariablesApi.get(player));
         PlayerVariablesApi.mutate(player, variables -> variable.set(variables, operation.apply(variable.get(variables), amount)));
-        if (variable == Variable.RESEARCH) { EtericonApi.sync(player); }
+        if (variable == Variable.RESEARCH_POINT) { EtericonApi.sync(player); }
         int after = variable.get(PlayerVariablesApi.get(player));
         context.getSource().sendSuccess(() -> Component.translatable("commands.the_end_game.playervariables.change", variable.id, before, after, player.getDisplayName()), true);
         return after;
@@ -76,27 +78,22 @@ public final class PlayerVariablesCommands {
     }
 
     private enum Variable {
-        RESEARCH("research", PlayerVariables::research, PlayerVariables::setResearch),
-        MIND("mind", PlayerVariables::mind, PlayerVariables::setMind),
-        FRENZY("frenzy", PlayerVariables::frenzy, PlayerVariables::setFrenzy),
-        REPUTATION("reputation", PlayerVariables::reputation, PlayerVariables::setReputation);
+        RESEARCH_POINT("research_point", PlayerVariables::researchPoint, PlayerVariables::setResearchPoint),
+        STATE_MIND("state_mind", PlayerVariables::stateMind, PlayerVariables::setStateMind),
+        STATE_MIND_MADNESS("state_mind_madness", PlayerVariables::stateMindMadness, PlayerVariables::setStateMindMadness),
+        WITCHY_REPUTATION("witchy_reputation", PlayerVariables::witchyReputation, PlayerVariables::setWitchyReputation);
 
         private final String id;
-        private final java.util.function.ToIntFunction<PlayerVariables> getter;
-        private final java.util.function.ObjIntConsumer<PlayerVariables> setter;
+        private final ToIntFunction<PlayerVariables> getter;
+        private final ObjIntConsumer<PlayerVariables> setter;
 
-        Variable(String id, java.util.function.ToIntFunction<PlayerVariables> getter, java.util.function.ObjIntConsumer<PlayerVariables> setter) {
+        Variable(String id, ToIntFunction<PlayerVariables> getter, ObjIntConsumer<PlayerVariables> setter) {
             this.id = id;
             this.getter = getter;
             this.setter = setter;
         }
 
-        private int get(PlayerVariables variables) {
-            return this.getter.applyAsInt(variables);
-        }
-
-        private void set(PlayerVariables variables, int value) {
-            this.setter.accept(variables, value);
-        }
+        private int get(PlayerVariables variables) { return this.getter.applyAsInt(variables); }
+        private void set(PlayerVariables variables, int value) { this.setter.accept(variables, value); }
     }
 }

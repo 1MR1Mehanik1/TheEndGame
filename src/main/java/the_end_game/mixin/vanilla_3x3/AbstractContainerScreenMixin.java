@@ -1,4 +1,4 @@
-package the_end_game.handler.vanilla_3x3.mixin;
+package the_end_game.mixin.vanilla_3x3;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import the_end_game.handler.vanilla_3x3.CraftBlockState;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Mixin(AbstractContainerScreen.class)

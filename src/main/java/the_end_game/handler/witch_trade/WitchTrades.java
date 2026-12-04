@@ -1,7 +1,6 @@
-package the_end_game.trade;
+package the_end_game.handler.witch_trade;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
@@ -35,13 +34,9 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
         super(new Gson(), "witch_trades");
     }
 
-    public static void register() {
-        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new WitchTrades()));
-    }
+    public static void register() { NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new WitchTrades())); }
 
-    public static float refuseChance(int reputation) {
-        return reputation < 0 ? Math.min(0.5F, -reputation / 100.0F) : 0.0F;
-    }
+    public static float refuseChance(int reputation) { return reputation < 0 ? Math.min(0.5F, -reputation / 100.0F) : 0.0F; }
 
     public static int displayLevel(int reputation) {
         if (reputation < 0) {
@@ -56,9 +51,7 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
         return level;
     }
 
-    public static float markup(int reputation) {
-        return reputation < 0 ? 1.0F + Math.min(0.5F, -reputation / 100.0F) : 1.0F;
-    }
+    public static float markup(int reputation) { return reputation < 0 ? 1.0F + Math.min(0.5F, -reputation / 100.0F) : 1.0F; }
 
     public static MerchantOffers offers(int reputation, UUID witchId) {
         MerchantOffers offers = new MerchantOffers();
@@ -90,11 +83,8 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
         return (int) Math.floorMod(hash, size);
     }
 
-    @Override
-    protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager resourceManager, ProfilerFiller profiler) {
-        if (objects.isEmpty()) {
-            return;
-        }
+    @Override protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager resourceManager, ProfilerFiller profiler) {
+        if (objects.isEmpty()) { return; }
         try {
             JsonElement element = objects.values().iterator().next();
             JsonObject root = element.getAsJsonObject();
@@ -105,36 +95,26 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
                 if (levelObject.has("patterns")) {
                     for (JsonElement patternElement : levelObject.getAsJsonArray("patterns")) {
                         List<Trade> trades = parseTrades(patternElement.getAsJsonObject());
-                        if (!trades.isEmpty()) {
-                            patterns.add(new Pattern(List.copyOf(trades)));
-                        }
+                        if (!trades.isEmpty()) { patterns.add(new Pattern(List.copyOf(trades))); }
                     }
                 } else if (levelObject.has("trades")) {
                     List<Trade> trades = parseTrades(levelObject);
-                    if (!trades.isEmpty()) {
-                        patterns.add(new Pattern(List.copyOf(trades)));
-                    }
+                    if (!trades.isEmpty()) { patterns.add(new Pattern(List.copyOf(trades))); }
                 }
                 if (!patterns.isEmpty()) {
                     levels.add(new Level(GsonHelper.getAsInt(levelObject, "min_reputation"), GsonHelper.getAsInt(levelObject, "trade_level"), List.copyOf(patterns)));
                 }
             }
             levels.sort(Comparator.comparingInt(Level::minReputation));
-            if (!levels.isEmpty()) {
-                data = new Data(List.copyOf(levels));
-            }
-        } catch (RuntimeException exception) {
-            LOGGER.error("Failed to load witch trades", exception);
-        }
+            if (!levels.isEmpty()) { data = new Data(List.copyOf(levels)); }
+        } catch (RuntimeException exception) { LOGGER.error("Failed to load witch trades", exception); }
     }
 
     private static List<Trade> parseTrades(JsonObject object) {
         List<Trade> trades = new ArrayList<>();
         for (JsonElement tradeElement : GsonHelper.getAsJsonArray(object, "trades")) {
             Trade trade = parseTrade(tradeElement.getAsJsonObject());
-            if (trade != null) {
-                trades.add(trade);
-            }
+            if (trade != null) { trades.add(trade); }
         }
         return trades;
     }
@@ -142,20 +122,13 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
     private static Trade parseTrade(JsonObject object) {
         ResourceLocation cost = ResourceLocation.tryParse(GsonHelper.getAsString(object, "cost"));
         ResourceLocation result = ResourceLocation.tryParse(GsonHelper.getAsString(object, "result"));
-        if (cost == null || result == null) {
-            return null;
-        }
+        if (cost == null || result == null) { return null; }
         return new Trade(cost, GsonHelper.getAsInt(object, "cost_count", 1), result, GsonHelper.getAsInt(object, "result_count", 1), GsonHelper.getAsInt(object, "max_uses", 12));
     }
 
-    public record Trade(ResourceLocation cost, int costCount, ResourceLocation result, int resultCount, int maxUses) {
-    }
-
-    public record Pattern(List<Trade> trades) {
-    }
-
-    public record Level(int minReputation, int tradeLevel, List<Pattern> patterns) {
-    }
+    public record Trade(ResourceLocation cost, int costCount, ResourceLocation result, int resultCount, int maxUses) {}
+    public record Pattern(List<Trade> trades) {}
+    public record Level(int minReputation, int tradeLevel, List<Pattern> patterns) {}
 
     private record Data(List<Level> levels) {
         private static Data defaults() {

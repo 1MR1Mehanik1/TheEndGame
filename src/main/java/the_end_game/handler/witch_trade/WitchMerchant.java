@@ -1,4 +1,4 @@
-package the_end_game.trade;
+package the_end_game.handler.witch_trade;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,8 +10,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.Merchant;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
-import the_end_game.item.WitchAmulet;
-import the_end_game.player.PlayerVariablesApi;
+import the_end_game.init.item.WitchAmulet;
+import the_end_game.init.player_variable.PlayerVariablesApi;
 
 public final class WitchMerchant implements Merchant {
     private final ServerPlayer player;
@@ -26,58 +26,44 @@ public final class WitchMerchant implements Merchant {
         this.offers = WitchTrades.offers(reputation, witch.getUUID());
     }
 
-    @Override
-    public void setTradingPlayer(Player tradingPlayer) {
+    @Override public void setTradingPlayer(Player tradingPlayer) {
         this.tradingPlayer = tradingPlayer;
     }
-
-    @Override
-    public Player getTradingPlayer() {
+    @Override public Player getTradingPlayer() {
         return this.tradingPlayer;
     }
 
-    @Override
-    public MerchantOffers getOffers() {
+    @Override public MerchantOffers getOffers() {
         return this.offers;
     }
-
-    @Override
-    public void overrideOffers(MerchantOffers offers) {
+    @Override public void overrideOffers(MerchantOffers offers) {
         this.offers = offers;
     }
 
-    @Override
-    public void notifyTrade(MerchantOffer offer) {
+    @Override public void notifyTrade(MerchantOffer offer) {
         PlayerVariablesApi.addReputation(this.player, 1);
         WitchAmulet.damage(this.player);
     }
 
-    @Override
-    public void notifyTradeUpdated(ItemStack stack) {
-    }
+    @Override public void notifyTradeUpdated(ItemStack stack) {}
 
-    @Override
-    public int getVillagerXp() {
+    @Override public int getVillagerXp() {
         return this.xp;
     }
 
-    @Override
-    public void overrideXp(int xp) {
+    @Override public void overrideXp(int xp) {
         this.xp = xp;
     }
 
-    @Override
-    public boolean showProgressBar() {
+    @Override public boolean showProgressBar() {
         return false;
     }
 
-    @Override
-    public SoundEvent getNotifyTradeSound() {
+    @Override public SoundEvent getNotifyTradeSound() {
         return SoundEvents.WITCH_CELEBRATE;
     }
 
-    @Override
-    public boolean isClientSide() {
+    @Override public boolean isClientSide() {
         return this.witch.level().isClientSide;
     }
 

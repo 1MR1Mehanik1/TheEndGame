@@ -1,4 +1,4 @@
-package the_end_game.handler.vanilla_3x3.mixin;
+package the_end_game.mixin.vanilla_3x3;
 
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ResultSlot;

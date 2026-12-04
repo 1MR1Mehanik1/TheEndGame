@@ -1,4 +1,4 @@
-package the_end_game.init.item.etericon.api;
+package the_end_game.init.item.etericon;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -7,7 +7,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
-import the_end_game.init.item.etericon.EtericonAttachments;
+import the_end_game.init.InitPlayerVariables;
 import the_end_game.init.item.etericon.book.BookCatalog;
 import the_end_game.init.item.etericon.book.BookChapter;
 import the_end_game.init.item.etericon.book.BookElement;
@@ -18,7 +18,7 @@ import the_end_game.init.item.etericon.book.BookPage;
 import the_end_game.init.item.etericon.book.BookProgress;
 import the_end_game.init.item.etericon.book.EntryState;
 import the_end_game.init.item.etericon.book.EntryVisibility;
-import the_end_game.player.PlayerVariablesApi;
+import the_end_game.init.player_variable.PlayerVariablesApi;
 import the_end_game.init.item.etericon.book.UnlockCondition;
 import the_end_game.init.item.etericon.book.UnlockShape;
 import the_end_game.init.item.etericon.network.EtericonNetwork;
@@ -47,7 +47,7 @@ public final class EtericonApi {
     public static EntryBuilder entry(ResourceLocation id) { return new EntryBuilder(id); }
     public static PageBuilder page(ResourceLocation id) { return new PageBuilder(id); }
 
-    public static BookProgress getProgress(ServerPlayer player) { return player.getData(EtericonAttachments.PROGRESS); }
+    public static BookProgress getProgress(ServerPlayer player) { return player.getData(InitPlayerVariables.ETERICON_PROGRESS); }
 
     public static EntryState getState(ServerPlayer player, ResourceLocation entry) {
         BookProgress progress = getProgress(player);
@@ -71,12 +71,12 @@ public final class EtericonApi {
     public static void sync(ServerPlayer player) { EtericonNetwork.sync(player); }
 
     public static void mutate(ServerPlayer player, Consumer<BookProgress> action) {
-        BookProgress progress = player.getData(EtericonAttachments.PROGRESS);
+        BookProgress progress = player.getData(InitPlayerVariables.ETERICON_PROGRESS);
         Map<ResourceLocation, EntryState> before = new HashMap<>(progress.states());
         action.accept(progress);
         BookCatalog catalog = BookManager.getOrJavaOnly();
         progress.recalculate(catalog);
-        player.setData(EtericonAttachments.PROGRESS, progress);
+        player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
         EtericonNetwork.sync(player);
         List<ResourceLocation> notices = new ArrayList<>();
         for (BookEntry entry : catalog.entries().values()) {
@@ -90,18 +90,18 @@ public final class EtericonApi {
     }
 
     public static void setState(ServerPlayer player, ResourceLocation entry, EntryState state) {
-        BookProgress progress = player.getData(EtericonAttachments.PROGRESS);
+        BookProgress progress = player.getData(InitPlayerVariables.ETERICON_PROGRESS);
         progress.setState(entry, state);
         progress.recalculate(BookManager.getOrJavaOnly());
-        player.setData(EtericonAttachments.PROGRESS, progress);
+        player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
         EtericonNetwork.sync(player);
     }
 
     public static void setStates(ServerPlayer player, Collection<ResourceLocation> entries, EntryState state) {
-        BookProgress progress = player.getData(EtericonAttachments.PROGRESS);
+        BookProgress progress = player.getData(InitPlayerVariables.ETERICON_PROGRESS);
         for (ResourceLocation entry : entries) { progress.setState(entry, state); }
         progress.recalculate(BookManager.getOrJavaOnly());
-        player.setData(EtericonAttachments.PROGRESS, progress);
+        player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
         EtericonNetwork.sync(player);
     }
 

@@ -1,4 +1,4 @@
-package the_end_game.item;
+package the_end_game.init.item;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;

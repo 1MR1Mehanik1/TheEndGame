@@ -5,7 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import the_end_game.Main;
-import the_end_game.init.item.etericon.api.EtericonApi;
+import the_end_game.init.item.etericon.EtericonApi;
 import the_end_game.init.item.etericon.book.BookElement;
 import the_end_game.init.item.etericon.book.BookIcon;
 import the_end_game.init.item.etericon.book.BookPage;
