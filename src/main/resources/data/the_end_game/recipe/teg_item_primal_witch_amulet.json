@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " s ",
+    "iph",
+    " a "
+  ],
+  "key": {
+    "s": { "item": "the_end_game:amulet_thread" },
+    "i": { "item": "minecraft:glow_ink_sac" },
+    "p": { "item": "minecraft:ominous_bottle" },
+    "h": { "item": "minecraft:goat_horn" },
+    "a": { "item": "minecraft:amethyst_shard" }
+  },
+  "result": { "id": "the_end_game:primal_witch_amulet" }
+}

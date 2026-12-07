@@ -1,6 +1,6 @@
 {
     "parent": "minecraft:item/generated",
     "textures": {
-        "layer0": "the_end_game:item/witch_amulet"
+        "layer0": "the_end_game:item/amulet_thread"
     }
 }

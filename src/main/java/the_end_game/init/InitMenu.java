@@ -7,7 +7,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import the_end_game.Main;
-import the_end_game.init.block.table_theories.TableTheoriesMenu;
+import the_end_game.init.block.table_theories.gui.TableTheoriesMenu;
 
 public class InitMenu {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, Main.MOD_ID);

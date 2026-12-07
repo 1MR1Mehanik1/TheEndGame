@@ -37,6 +37,17 @@ public class Inkwell extends Item {
             level.playSound(null, player.blockPosition(), SoundEvents.DECORATED_POT_INSERT, SoundSource.PLAYERS, 0.8F, 0.8F);
         } else { stack.set(InitItem.DATA_INK.get(), remaining); }
     }
+    public void consumeInkInSlot(Level level, Player player, int slot, int amount) {
+        if (amount <= 0) return;
+        ItemStack stack = player.getInventory().getItem(slot);
+        if (!(stack.getItem() instanceof Inkwell)) return;
+
+        int remaining = getInk(stack) - amount;
+        if (remaining <= 0) {
+            player.getInventory().setItem(slot, emptyForm.copy());
+            level.playSound(null, player.blockPosition(), SoundEvents.DECORATED_POT_INSERT, SoundSource.PLAYERS, 0.8F, 0.8F);
+        } else { stack.set(InitItem.DATA_INK.get(), remaining); }
+    }
 
     @Override public boolean isBarVisible(ItemStack stack) { return getInk(stack) < getMaxInk(stack); }
     @Override public int getBarWidth(ItemStack stack) { return Math.round(13.0F * getInk(stack) / getMaxInk(stack)); }

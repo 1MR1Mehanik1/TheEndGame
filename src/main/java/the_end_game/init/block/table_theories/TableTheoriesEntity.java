@@ -22,6 +22,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import the_end_game.init.block.table_theories.gui.TableTheoriesMenu;
 
 public class TableTheoriesEntity extends GCmaBlockEntity implements Container, MenuProvider {
     public static final int SLOTS = 12;
@@ -59,16 +60,13 @@ public class TableTheoriesEntity extends GCmaBlockEntity implements Container, M
     }
 
     public NonNullList<ItemStack> getItems() { return this.items; }
-
     @Override public int getContainerSize() { return SLOTS; }
-
     @Override public boolean isEmpty() {
         for (ItemStack stack : this.items) if (!stack.isEmpty()) return false;
         return true;
     }
 
     @Override public ItemStack getItem(int slot) { return this.items.get(slot); }
-
     @Override public ItemStack removeItem(int slot, int amount) {
         ItemStack stack = this.items.get(slot);
         if (stack.isEmpty() || amount <= 0) return ItemStack.EMPTY;
@@ -103,7 +101,6 @@ public class TableTheoriesEntity extends GCmaBlockEntity implements Container, M
         this.inkwellZ = 3.0F - random.nextFloat() * 9.0F;
         this.inkwellYaw = random.nextFloat() * 360.0F;
     }
-
     private void rollFeather(RandomSource random) {
         this.featherX = 8.5F + random.nextFloat() * 3.0F;
         this.featherZ = 3.0F - random.nextFloat() * 9.0F;
@@ -122,16 +119,13 @@ public class TableTheoriesEntity extends GCmaBlockEntity implements Container, M
         this.syncContents();
     }
 
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
+    @Override public boolean canTakeItem(Container target, int slot, ItemStack stack) { return false; }
+
     @Override public Component getDisplayName() { return Component.translatable("block.the_end_game.table_theories"); }
+    @Override public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) { return new TableTheoriesMenu(containerId, inventory, this); }
 
-    @Override public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
-        return new TableTheoriesMenu(containerId, inventory, this);
-    }
-
-    @Override public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
+    @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         ContainerHelper.saveAllItems(tag, this.items, registries);
@@ -148,7 +142,6 @@ public class TableTheoriesEntity extends GCmaBlockEntity implements Container, M
         tag.putFloat("feather_yaw", this.featherYaw);
         tag.putFloat("feather_inkwell_yaw", this.featherInkwellYaw);
     }
-
     private void loadPoses(CompoundTag tag) {
         if (!tag.contains("inkwell_x")) return;
         this.inkwellX = tag.getFloat("inkwell_x");
@@ -173,7 +166,6 @@ public class TableTheoriesEntity extends GCmaBlockEntity implements Container, M
         ContainerHelper.saveAllItems(tag, this.items, registries);
         this.savePoses(tag);
     }
-
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         for (int i = 0; i < SLOTS; i++) this.items.set(i, ItemStack.EMPTY);

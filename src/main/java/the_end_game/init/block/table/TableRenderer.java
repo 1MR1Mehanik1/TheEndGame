@@ -26,10 +26,9 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import the_end_game.Main;
+import the_end_game.handler.util.Handler;
 
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -212,5 +211,5 @@ public class TableRenderer extends GeoBlockRenderer {
         return min;
     }
 
-    private static ResourceLocation clothTexture(DyeColor color) { return ResourceLocation.fromNamespaceAndPath(Main.MOD_ID, "textures/block/table/table_cloth/table_cloth_" + color.getName() + ".png"); }
+    private static ResourceLocation clothTexture(DyeColor color) { return Handler.nameID("textures/block/table/table_cloth/table_cloth_" + color.getName() + ".png"); }
 }

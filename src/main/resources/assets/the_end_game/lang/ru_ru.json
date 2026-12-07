@@ -1,23 +1,38 @@
 {
   "creative_tab.the_end_game": "The End Game",
+
   "item.the_end_game.etericon_wet": "Поврежденная мокрая книга",
   "item.the_end_game.etericon": "Этерикон",
   "item.the_end_game.etericon.info": "§7Большая часть надписей не разборчива...",
+
   "item.the_end_game.inkwell": "Чернильница",
   "item.the_end_game.inkwell.ink": "Чернила: %s / %s",
   "item.the_end_game.writing_feather": "Письменное перо",
   "item.the_end_game.research_ready": "Готовое исследование",
-  "item.the_end_game.theory": "Теория",
-  "item.the_end_game.theory.id": "Исследование: %s",
+
+  "item.the_end_game.page_theory": "Неизвестная Теория",
+  "item.the_end_game.page_theory.id": "Исследование: %s",
+  "item.the_end_game.page_theory.completed": "Изучена",
+  "theory.the_end_game.test_block": "Теория Пробного блока",
+
+  "item.the_end_game.amulet_thread": "Амулетная нить",
+  "item.the_end_game.primal_witch_amulet": "Примитивный ведьминский амулет",
+
+
   "block.the_end_game.table": "Стол",
   "block.the_end_game.table_theories": "Стол теорий",
+
+
   "gui.the_end_game.crafting.below.missing": "Не хватает блока под верстаком: %s",
   "gui.the_end_game.crafting.below.missing_state": "Не хватает блока под верстаком: %s (состояние: %s)",
   "gui.the_end_game.crafting.below.missing_nbt": "Не хватает блока под верстаком: %s (NBT)",
   "gui.the_end_game.crafting.below.missing_state_nbt": "Не хватает блока под верстаком: %s (состояние: %s, NBT)",
   "gui.the_end_game.crafting.below.any": "Под верстаком нужен особый блок",
   "gui.the_end_game.crafting.below.any_state": "Под верстаком нужен особый блок с состоянием: %s",
+
   "info_crafting.etericon.below": "Книга слишком мокрая, стоит разместить под верстаком подожженный костер...",
+
+
   "gui.the_end_game.etericon.title": "Etericon",
   "gui.the_end_game.etericon.cover_title": "Etericon",
   "gui.the_end_game.etericon.cover_subtitle": "Книга знаний",
@@ -119,6 +134,8 @@
   "etericon.the_end_game.page.how_to_use": "Как пользоваться",
   "etericon.the_end_game.page.how_to_use.text1": "ПКМ книгой в руке открывает Etericon. На обложке выберите раздел.",
   "etericon.the_end_game.page.how_to_use.text2": "На карте нажмите на запись, чтобы прочитать. Доступные записи светятся, открытые отмечены фиолетовым.",
+
+
   "commands.the_end_game.etericon.unknown_entry": "Неизвестное изучение: %s",
   "commands.the_end_game.etericon.unknown_category": "Неизвестная категория: %s",
   "commands.the_end_game.etericon.empty_category": "В категории %s нет изучений",
@@ -134,12 +151,15 @@
   "commands.the_end_game.etericon.mark": "Цель %s изучена игроком %s",
   "commands.the_end_game.etericon.validate.ok": "Данные Etericon корректны",
   "commands.the_end_game.etericon.validate.summary": "Проверка Etericon: ошибок %s, предупреждений %s",
+  "commands.the_end_game.playervariables.show": "Переменная %s: %s",
+  "commands.the_end_game.playervariables.change": "%s: %s → %s (%s)",
+
+
   "etericon.teg.chapter.primary_research": "Первичные исследования",
   "etericon.teg.chapter.primary_research.subtitle": "§oЗнания начинают проступать...",
-  "item.the_end_game.witch_amulet": "Амулет ведьм",
+
+
   "entity.the_end_game.witch_trader": "Ведьма-торговка",
   "message.the_end_game.witch.refused": "Ведьма отказывается торговать",
-  "message.the_end_game.witch.hostile": "Ведьма больше не будет с тобой торговать",
-  "commands.the_end_game.playervariables.show": "Переменная %s: %s",
-  "commands.the_end_game.playervariables.change": "%s: %s → %s (%s)"
+  "message.the_end_game.witch.hostile": "Ведьма больше не будет с тобой торговать"
 }

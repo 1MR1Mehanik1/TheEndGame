@@ -7,10 +7,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import the_end_game.handler.vanilla_3x3.Vanilla3x3Events;
 import the_end_game.init.*;
 import the_end_game.init.block.table.Table;
-import the_end_game.init.block.table_theories.TableTheories;
-import the_end_game.init.research.ResearchInteraction;
-import the_end_game.init.research.Researches;
+import the_end_game.init.item.theory.research.TheoryResearchInteraction;
 import the_end_game.handler.witch_trade.WitchTrades;
+import the_end_game.init.item.theory.research.TheoryResearch;
 
 @Mod(Main.MOD_ID)
 public class Main {
@@ -23,7 +22,7 @@ public class Main {
         InitBlock.register(modBus);
         InitMenu.register(modBus);
         InitPlayerVariables.register(modBus);
-        Researches.register();
+        TheoryResearch.register();
         WitchTrades.register();
 
         Vanilla3x3Events.register(modBus);
@@ -32,8 +31,7 @@ public class Main {
 
     private static void addEventBus() {
         NeoForge.EVENT_BUS.addListener(Table::onRightClickBlock);
-        NeoForge.EVENT_BUS.addListener(TableTheories::onRightClickBlock);
-        NeoForge.EVENT_BUS.addListener(ResearchInteraction::onRightClickBlock);
-        NeoForge.EVENT_BUS.addListener(ResearchInteraction::onEntityInteract);
+        NeoForge.EVENT_BUS.addListener(TheoryResearchInteraction::onRightClickBlock);
+        NeoForge.EVENT_BUS.addListener(TheoryResearchInteraction::onEntityInteract);
     }
 }

@@ -76,6 +76,8 @@ public class TableTheories extends GCmaBlock implements SimpleWaterloggedBlock {
         builder.add(FACING, EXTENSION, WATERLOGGED);
     }
 
+    @Override public FluidState getFluidState(BlockState state) { return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state); }
+
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction facing = context.getHorizontalDirection().getOpposite();
         BlockPos extensionPos = context.getClickedPos().relative(facing.getCounterClockWise());
@@ -91,7 +93,6 @@ public class TableTheories extends GCmaBlock implements SimpleWaterloggedBlock {
             default -> SHAPE_NORTH;
         };
     }
-
     public static VoxelShape extensionShape(Direction facing) {
         return switch (facing) {
             case SOUTH -> EXTENSION_SHAPE_SOUTH;
@@ -100,13 +101,11 @@ public class TableTheories extends GCmaBlock implements SimpleWaterloggedBlock {
             default -> EXTENSION_SHAPE_NORTH;
         };
     }
-
     private static VoxelShape buildExtensionShape(Direction facing) {
         Direction offset = facing.getCounterClockWise();
         VoxelShape shifted = translate(tableShape(facing), -offset.getStepX(), -offset.getStepZ());
         return Shapes.join(shifted, Shapes.block(), BooleanOp.AND);
     }
-
     private static VoxelShape translate(VoxelShape shape, double dx, double dz) {
         List<double[]> boxes = new ArrayList<>();
         shape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> boxes.add(new double[]{x1, y1, z1, x2, y2, z2}));
@@ -116,7 +115,6 @@ public class TableTheories extends GCmaBlock implements SimpleWaterloggedBlock {
         }
         return result;
     }
-
     private static VoxelShape rotate(VoxelShape shape, Direction facing) {
         if (facing == Direction.NORTH) return shape;
         List<double[]> boxes = new ArrayList<>();
@@ -165,38 +163,21 @@ public class TableTheories extends GCmaBlock implements SimpleWaterloggedBlock {
         return level.setBlock(extensionPos, state.setValue(EXTENSION, true), Block.UPDATE_ALL);
     }
 
-    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(EXTENSION) ? extensionShape(state.getValue(FACING)) : tableShape(state.getValue(FACING));
-    }
-
-    @Override public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(EXTENSION) ? Shapes.empty() : getShape(state, level, pos, context);
-    }
-
-    @Override public FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
-    }
+    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return state.getValue(EXTENSION) ? null : new TableTheoriesEntity(getBlockEntityType(), pos, state); }
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return state.getValue(EXTENSION) ? extensionShape(state.getValue(FACING)) : tableShape(state.getValue(FACING)); }
+    @Override public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return state.getValue(EXTENSION) ? Shapes.empty() : getShape(state, level, pos, context); }
 
     @Override protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
     }
 
-    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return state.getValue(EXTENSION) ? null : new TableTheoriesEntity(getBlockEntityType(), pos, state);
-    }
-
     @Override public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide) ensureExtension(level, pos, state);
     }
-
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         if (!ensureExtension(level, pos, state)) level.removeBlock(pos, false);
-    }
-
-    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
-        if (e.getUseBlock() == TriState.DEFAULT && e.getLevel().getBlockState(e.getPos()).getBlock() instanceof TableTheories) e.setUseBlock(TriState.TRUE);
     }
 
     @Override public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
@@ -212,7 +193,6 @@ public class TableTheories extends GCmaBlock implements SimpleWaterloggedBlock {
         if (player instanceof ServerPlayer serverPlayer) serverPlayer.openMenu(table);
         return InteractionResult.CONSUME;
     }
-
     @Override public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide) {
             Direction facing = state.getValue(FACING);
@@ -229,9 +209,7 @@ public class TableTheories extends GCmaBlock implements SimpleWaterloggedBlock {
     }
 
     private static void dropItems(Level level, BlockPos pos, TableTheoriesEntity source) {
-        for (ItemStack stack : source.getItems()) {
-            if (!stack.isEmpty()) Block.popResource(level, pos, stack.copy());
-        }
+        for (ItemStack stack : source.getItems()) { if (!stack.isEmpty()) Block.popResource(level, pos, stack.copy()); }
     }
 
     private static void restoreTable(Level level, BlockPos pos, Direction facing, TableTheoriesEntity source) {
@@ -254,13 +232,10 @@ public class TableTheories extends GCmaBlock implements SimpleWaterloggedBlock {
             if (stack.is(Items.PAPER)) {
                 if (paperType.isEmpty()) paperType = stack.copyWithCount(1);
                 paper += stack.getCount();
-            } else if (slot == 1 && stack.is(InitItem.INKWELL.get())) {
-                inkwell = stack.copy();
-            } else if (slot == 2 && stack.is(InitItem.WRITING_FEATHER.get())) {
-                feather = stack.copy();
-            } else {
-                extras.add(stack.copy());
             }
+            else if (slot == 1 && stack.is(InitItem.INKWELL.get())) { inkwell = stack.copy(); }
+            else if (slot == 2 && stack.is(InitItem.WRITING_FEATHER.get())) { feather = stack.copy(); }
+            else { extras.add(stack.copy()); }
         }
 
         if (paper > 0) {
@@ -276,12 +251,8 @@ public class TableTheories extends GCmaBlock implements SimpleWaterloggedBlock {
             table.placeStack(feather, feather.getCount(), true, Direction.UP, 0.0F);
             if (!feather.isEmpty()) extras.add(feather);
         }
-        for (ItemStack stack : extras) {
-            if (!stack.isEmpty()) Block.popResource(level, pos, stack.copy());
-        }
+        for (ItemStack stack : extras) { if (!stack.isEmpty()) Block.popResource(level, pos, stack.copy()); }
     }
 
-    @Override public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        return List.of(new ItemStack(InitBlock.TABLE.get()));
-    }
+    @Override public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) { return List.of(new ItemStack(InitBlock.TABLE.get())); }
 }
