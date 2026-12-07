@@ -147,6 +147,7 @@
   "gui.the_end_game.witch_order.placeholder": "Заказ #%s",
   "gui.the_end_game.witch_order.title": "Заказ #%s",
   "gui.the_end_game.witch_order.turn_in": "Сдать",
+  "gui.the_end_game.witch_order.any": "любой",
   "gui.the_end_game.witch_order.action.kill": "Убить",
   "gui.the_end_game.witch_order.action.item": "Принести",
   "gui.the_end_game.witch_order.action.breed": "Развести",
