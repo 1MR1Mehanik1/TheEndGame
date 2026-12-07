@@ -1,0 +1,129 @@
+{
+  "list": {
+    "bread": {
+      "item": {
+        "minecraft:bread": 4
+      }
+    },
+    "coal": {
+      "item": {
+        "minecraft:coal": 6
+      }
+    },
+    "apple": {
+      "item": {
+        "minecraft:apple": 6
+      }
+    },
+    "wheat": {
+      "item": {
+        "minecraft:wheat": 12
+      }
+    },
+    "potato": {
+      "item": {
+        "minecraft:potato": 10
+      }
+    },
+    "carrot": {
+      "item": {
+        "minecraft:carrot": 10
+      }
+    },
+    "egg": {
+      "item": {
+        "minecraft:egg": 6
+      }
+    },
+    "leather": {
+      "item": {
+        "minecraft:leather": 4
+      }
+    },
+    "wool": {
+      "item": {
+        "minecraft:white_wool": 6
+      }
+    },
+    "string": {
+      "item": {
+        "minecraft:string": 4
+      }
+    },
+    "feather": {
+      "item": {
+        "minecraft:feather": 6
+      }
+    },
+    "flint": {
+      "item": {
+        "minecraft:flint": 3
+      }
+    },
+    "stick": {
+      "item": {
+        "minecraft:stick": 12
+      }
+    },
+    "clay": {
+      "item": {
+        "minecraft:clay_ball": 6
+      }
+    },
+    "chicken": {
+      "kill": {
+        "minecraft:chicken": 3
+      }
+    },
+    "cow": {
+      "kill": {
+        "minecraft:cow": 1
+      }
+    },
+    "sheep": {
+      "kill": {
+        "minecraft:sheep": 2
+      }
+    },
+    "pig": {
+      "kill": {
+        "minecraft:pig": 2
+      }
+    },
+    "rabbit": {
+      "kill": {
+        "minecraft:rabbit": 2
+      }
+    },
+    "squid": {
+      "kill": {
+        "minecraft:squid": 2
+      }
+    },
+    "chicken_breed": {
+      "breed": {
+        "minecraft:chicken": 1
+      }
+    },
+    "cod_fish": {
+      "fish": {
+        "minecraft:cod": 1
+      }
+    },
+    "snack": {
+      "consume": {
+        "minecraft:any": 3
+      }
+    },
+    "rest": {
+      "sleep": {
+        "minecraft:any": 1
+      }
+    },
+    "walk": {
+      "travel": {
+        "minecraft:any": 200
+      }
+    }
+  }
+}

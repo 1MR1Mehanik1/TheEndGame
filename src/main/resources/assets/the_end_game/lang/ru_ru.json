@@ -141,5 +141,21 @@
   "message.the_end_game.witch.refused": "Ведьма отказывается торговать",
   "message.the_end_game.witch.hostile": "Ведьма больше не будет с тобой торговать",
   "commands.the_end_game.playervariables.show": "Переменная %s: %s",
-  "commands.the_end_game.playervariables.change": "%s: %s → %s (%s)"
+  "commands.the_end_game.playervariables.change": "%s: %s → %s (%s)",
+  "gui.the_end_game.witch_order.accept": "Принять",
+  "gui.the_end_game.witch_order.decline": "Отклонить",
+  "gui.the_end_game.witch_order.placeholder": "Заказ #%s",
+  "gui.the_end_game.witch_order.title": "Заказ #%s",
+  "gui.the_end_game.witch_order.turn_in": "Сдать",
+  "gui.the_end_game.witch_order.action.kill": "Убить",
+  "gui.the_end_game.witch_order.action.item": "Принести",
+  "gui.the_end_game.witch_order.action.breed": "Развести",
+  "gui.the_end_game.witch_order.action.tame": "Приручить",
+  "gui.the_end_game.witch_order.action.fish": "Поймать",
+  "gui.the_end_game.witch_order.action.enchant": "Зачаровать",
+  "gui.the_end_game.witch_order.action.villager_trade": "Торговать",
+  "gui.the_end_game.witch_order.action.cure": "Вылечить",
+  "gui.the_end_game.witch_order.action.consume": "Использовать",
+  "gui.the_end_game.witch_order.action.travel": "Пройти",
+  "gui.the_end_game.witch_order.action.sleep": "Поспать"
 }

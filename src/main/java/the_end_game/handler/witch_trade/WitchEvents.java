@@ -28,14 +28,20 @@ public final class WitchEvents {
             return;
         }
         int reputation = PlayerVariablesApi.get(player).witchyReputation();
-        if (player.getRandom().nextFloat() < WitchTrades.refuseChance(reputation)) {
-            WitchAmulet.blockTrade(witch, player);
-            player.displayClientMessage(Component.translatable("message.the_end_game.witch.refused"), true);
-            return;
+        if (reputation < 0 && !WitchAmulet.isTradeAllowed(witch, player)) {
+            if (player.getRandom().nextFloat() < WitchTrades.refuseChance(reputation)) {
+                WitchAmulet.blockTrade(witch, player);
+                player.displayClientMessage(Component.translatable("message.the_end_game.witch.refused"), true);
+                return;
+            }
+            WitchAmulet.allowTrade(witch, player);
         }
         WitchMerchant merchant = new WitchMerchant(player, witch, reputation);
         merchant.setTradingPlayer(player);
         merchant.openTradingScreen(player, merchant.title(), WitchTrades.displayLevel(reputation));
+        if (player.containerMenu instanceof WitchMerchantMenu menu) {
+            WitchOrderManager.send(player, witch, menu.containerId);
+        }
     }
 
     @SubscribeEvent public static void onChangeTarget(LivingChangeTargetEvent e) {

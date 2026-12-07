@@ -1,0 +1,169 @@
+{
+  "list": {
+    "iron": {
+      "item": {
+        "minecraft:iron_ingot": 8
+      }
+    },
+    "gold": {
+      "item": {
+        "minecraft:gold_ingot": 6
+      }
+    },
+    "copper": {
+      "item": {
+        "minecraft:copper_ingot": 12
+      }
+    },
+    "redstone": {
+      "item": {
+        "minecraft:redstone": 8
+      }
+    },
+    "lapis": {
+      "item": {
+        "minecraft:lapis_lazuli": 6
+      }
+    },
+    "quartz": {
+      "item": {
+        "minecraft:quartz": 8
+      }
+    },
+    "glowstone": {
+      "item": {
+        "minecraft:glowstone_dust": 4
+      }
+    },
+    "leather": {
+      "item": {
+        "minecraft:leather": 12
+      }
+    },
+    "wool": {
+      "item": {
+        "minecraft:white_wool": 16
+      }
+    },
+    "string": {
+      "item": {
+        "minecraft:string": 10
+      }
+    },
+    "bone": {
+      "item": {
+        "minecraft:bone": 10
+      }
+    },
+    "gunpowder": {
+      "item": {
+        "minecraft:gunpowder": 6
+      }
+    },
+    "slime_ball": {
+      "item": {
+        "minecraft:slime_ball": 6
+      }
+    },
+    "spider_eye": {
+      "item": {
+        "minecraft:spider_eye": 4
+      }
+    },
+    "rotten_flesh": {
+      "item": {
+        "minecraft:rotten_flesh": 16
+      }
+    },
+    "zombie": {
+      "kill": {
+        "minecraft:zombie": 6
+      }
+    },
+    "skeleton": {
+      "kill": {
+        "minecraft:skeleton": 6
+      }
+    },
+    "spider": {
+      "kill": {
+        "minecraft:spider": 4
+      }
+    },
+    "creeper": {
+      "kill": {
+        "minecraft:creeper": 3
+      }
+    },
+    "slime": {
+      "kill": {
+        "minecraft:slime": 4
+      }
+    },
+    "enderman": {
+      "kill": {
+        "minecraft:enderman": 1
+      }
+    },
+    "smith": {
+      "itemlist": [
+        {
+          "minecraft:iron_ingot": 4
+        },
+        {
+          "minecraft:coal": 8
+        }
+      ]
+    },
+    "undead": {
+      "killlist": [
+        {
+          "minecraft:zombie": 4
+        },
+        {
+          "minecraft:skeleton": 4
+        }
+      ]
+    },
+    "cow_breed": {
+      "breed": {
+        "minecraft:cow": 2
+      }
+    },
+    "chicken_breed": {
+      "breed": {
+        "minecraft:chicken": 2
+      }
+    },
+    "cod_fish": {
+      "fish": {
+        "minecraft:cod": 4
+      }
+    },
+    "snack": {
+      "consume": {
+        "minecraft:any": 6
+      }
+    },
+    "rest": {
+      "sleep": {
+        "minecraft:any": 2
+      }
+    },
+    "walk": {
+      "travel": {
+        "minecraft:any": 800
+      }
+    },
+    "trade": {
+      "villager_trade": {
+        "minecraft:any": 3
+      }
+    },
+    "enchant": {
+      "enchant": {
+        "minecraft:sharpness": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "list": {
+    "diamond": {
+      "item": {
+        "minecraft:diamond": 4
+      }
+    },
+    "emerald": {
+      "item": {
+        "minecraft:emerald": 8
+      }
+    },
+    "ender_pearl": {
+      "item": {
+        "minecraft:ender_pearl": 4
+      }
+    },
+    "blaze_rod": {
+      "item": {
+        "minecraft:blaze_rod": 4
+      }
+    },
+    "ghast_tear": {
+      "item": {
+        "minecraft:ghast_tear": 2
+      }
+    },
+    "phantom_membrane": {
+      "item": {
+        "minecraft:phantom_membrane": 4
+      }
+    },
+    "shulker_shell": {
+      "item": {
+        "minecraft:shulker_shell": 2
+      }
+    },
+    "netherite_scrap": {
+      "item": {
+        "minecraft:netherite_scrap": 2
+      }
+    },
+    "obsidian": {
+      "item": {
+        "minecraft:obsidian": 16
+      }
+    },
+    "crying_obsidian": {
+      "item": {
+        "minecraft:crying_obsidian": 8
+      }
+    },
+    "amethyst": {
+      "item": {
+        "minecraft:amethyst_shard": 16
+      }
+    },
+    "experience_bottle": {
+      "item": {
+        "minecraft:experience_bottle": 8
+      }
+    },
+    "honey_bottle": {
+      "item": {
+        "minecraft:honey_bottle": 8
+      }
+    },
+    "totem": {
+      "item": {
+        "minecraft:totem_of_undying": 1
+      }
+    },
+    "wither_skeleton": {
+      "kill": {
+        "minecraft:wither_skeleton": 3
+      }
+    },
+    "piglin": {
+      "kill": {
+        "minecraft:piglin": 5
+      }
+    },
+    "blaze": {
+      "kill": {
+        "minecraft:blaze": 4
+      }
+    },
+    "ghast": {
+      "kill": {
+        "minecraft:ghast": 2
+      }
+    },
+    "magma_cube": {
+      "kill": {
+        "minecraft:magma_cube": 4
+      }
+    },
+    "enderman": {
+      "kill": {
+        "minecraft:enderman": 4
+      }
+    },
+    "phantom": {
+      "kill": {
+        "minecraft:phantom": 2
+      }
+    },
+    "hoglin": {
+      "kill": {
+        "minecraft:hoglin": 3
+      }
+    },
+    "zoglin": {
+      "kill": {
+        "minecraft:zoglin": 2
+      }
+    },
+    "ravager": {
+      "kill": {
+        "minecraft:ravager": 1
+      }
+    },
+    "smith": {
+      "itemlist": [
+        {
+          "minecraft:diamond": 4
+        },
+        {
+          "minecraft:emerald": 4
+        }
+      ]
+    },
+    "nether": {
+      "killlist": [
+        {
+          "minecraft:blaze": 4
+        },
+        {
+          "minecraft:piglin": 4
+        }
+      ]
+    },
+    "enchant": {
+      "enchant": {
+        "minecraft:sharpness": 1
+      }
+    },
+    "trade": {
+      "villager_trade": {
+        "minecraft:any": 5
+      }
+    },
+    "cure": {
+      "cure": {
+        "minecraft:any": 1
+      }
+    },
+    "consume": {
+      "consume": {
+        "minecraft:any": 10
+      }
+    },
+    "travel": {
+      "travel": {
+        "minecraft:any": 2000
+      }
+    }
+  }
+}

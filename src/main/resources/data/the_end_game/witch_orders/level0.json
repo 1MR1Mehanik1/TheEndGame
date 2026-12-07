@@ -1,0 +1,15 @@
+{
+  "min_reputation": -50,
+  "max_reputation": -1,
+  "reward_reputation": [
+    1,
+    2
+  ],
+  "reward_exp": [
+    10,
+    20
+  ],
+  "order_time": 0,
+  "order_timehold": 600,
+  "order": "the_end_game:level0"
+}

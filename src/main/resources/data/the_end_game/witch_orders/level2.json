@@ -1,0 +1,34 @@
+{
+  "orders": [
+    {
+      "min_reputation": 25,
+      "max_reputation": 49,
+      "reward_reputation": [
+        4,
+        5
+      ],
+      "reward_exp": [
+        60,
+        70
+      ],
+      "order_time": 0,
+      "order_timehold": 1200,
+      "order": "the_end_game:level2"
+    },
+    {
+      "min_reputation": 25,
+      "max_reputation": 49,
+      "reward_reputation": [
+        4,
+        5
+      ],
+      "reward_exp": [
+        60,
+        70
+      ],
+      "order_time": 1200,
+      "order_timehold": 1200,
+      "order": "the_end_game:level2"
+    }
+  ]
+}

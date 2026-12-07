@@ -11,14 +11,29 @@
               "cost_count": 1,
               "result": "minecraft:glowstone_dust",
               "result_count": 2,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 1
             },
             {
               "cost": "minecraft:redstone",
               "cost_count": 4,
               "result": "minecraft:emerald",
               "result_count": 1,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 2
+            },
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 1,
+              "cost2": "minecraft:redstone",
+              "cost2_count": 2,
+              "result": "minecraft:glowstone_dust",
+              "result_count": 3,
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 3
             }
           ]
         },
@@ -29,14 +44,44 @@
               "cost_count": 1,
               "result": "minecraft:gunpowder",
               "result_count": 2,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 1
             },
             {
               "cost": "minecraft:coal",
               "cost_count": 4,
               "result": "minecraft:emerald",
               "result_count": 1,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 2
+            }
+          ]
+        },
+        {
+          "trades": [
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 1,
+              "cost2": "minecraft:redstone",
+              "cost2_count": 2,
+              "result": "minecraft:glowstone_dust",
+              "result_count": 2,
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 3
+            },
+            {
+              "cost": "minecraft:coal",
+              "cost_count": 2,
+              "cost2": "minecraft:gunpowder",
+              "cost2_count": 1,
+              "result": "minecraft:emerald",
+              "result_count": 1,
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 1
             }
           ]
         }
@@ -53,14 +98,18 @@
               "cost_count": 1,
               "result": "minecraft:spider_eye",
               "result_count": 2,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 2
             },
             {
               "cost": "minecraft:sugar",
               "cost_count": 3,
               "result": "minecraft:emerald",
               "result_count": 1,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 3
             }
           ]
         },
@@ -71,14 +120,44 @@
               "cost_count": 1,
               "result": "minecraft:slime_ball",
               "result_count": 2,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 1
             },
             {
               "cost": "minecraft:glass_bottle",
               "cost_count": 3,
               "result": "minecraft:emerald",
               "result_count": 1,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 2
+            }
+          ]
+        },
+        {
+          "trades": [
+            {
+              "cost": "minecraft:emerald",
+              "cost_count": 1,
+              "cost2": "minecraft:sugar",
+              "cost2_count": 2,
+              "result": "minecraft:spider_eye",
+              "result_count": 2,
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 3
+            },
+            {
+              "cost": "minecraft:glass_bottle",
+              "cost_count": 1,
+              "cost2": "minecraft:glowstone_dust",
+              "cost2_count": 2,
+              "result": "minecraft:emerald",
+              "result_count": 1,
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 1
             }
           ]
         }
@@ -95,14 +174,18 @@
               "cost_count": 2,
               "result": "minecraft:blaze_powder",
               "result_count": 1,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 2
             },
             {
               "cost": "minecraft:glass_bottle",
               "cost_count": 3,
               "result": "minecraft:emerald",
               "result_count": 1,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 3
             }
           ]
         },
@@ -113,14 +196,18 @@
               "cost_count": 2,
               "result": "minecraft:glistering_melon_slice",
               "result_count": 1,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 1
             },
             {
               "cost": "minecraft:glowstone_dust",
               "cost_count": 3,
               "result": "minecraft:emerald",
               "result_count": 1,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 2
             }
           ]
         }
@@ -137,14 +224,18 @@
               "cost_count": 5,
               "result": "minecraft:ghast_tear",
               "result_count": 1,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 3
             },
             {
               "cost": "minecraft:glowstone",
               "cost_count": 4,
               "result": "minecraft:emerald",
               "result_count": 2,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 1
             }
           ]
         },
@@ -155,14 +246,18 @@
               "cost_count": 5,
               "result": "minecraft:ender_pearl",
               "result_count": 1,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 2
             },
             {
               "cost": "minecraft:redstone_block",
               "cost_count": 2,
               "result": "minecraft:emerald",
               "result_count": 2,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 3
             }
           ]
         }
@@ -179,7 +274,9 @@
               "cost_count": 8,
               "result": "minecraft:golden_apple",
               "result_count": 1,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 1
             }
           ]
         },
@@ -190,7 +287,9 @@
               "cost_count": 10,
               "result": "minecraft:experience_bottle",
               "result_count": 3,
-              "max_uses": 12
+              "max_uses": 12,
+              "cost3": "minecraft:gunpowder",
+              "cost3_count": 2
             }
           ]
         }

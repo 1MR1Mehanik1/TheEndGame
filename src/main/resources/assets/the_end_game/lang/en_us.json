@@ -14,5 +14,21 @@
   "message.the_end_game.witch.refused": "The witch refuses to trade",
   "message.the_end_game.witch.hostile": "The witch will no longer trade with you",
   "commands.the_end_game.playervariables.show": "Variable %s: %s",
-  "commands.the_end_game.playervariables.change": "%s: %s → %s (%s)"
+  "commands.the_end_game.playervariables.change": "%s: %s → %s (%s)",
+  "gui.the_end_game.witch_order.accept": "Accept",
+  "gui.the_end_game.witch_order.decline": "Decline",
+  "gui.the_end_game.witch_order.placeholder": "Order #%s",
+  "gui.the_end_game.witch_order.title": "Order #%s",
+  "gui.the_end_game.witch_order.turn_in": "Turn in",
+  "gui.the_end_game.witch_order.action.kill": "Kill",
+  "gui.the_end_game.witch_order.action.item": "Bring",
+  "gui.the_end_game.witch_order.action.breed": "Breed",
+  "gui.the_end_game.witch_order.action.tame": "Tame",
+  "gui.the_end_game.witch_order.action.fish": "Catch",
+  "gui.the_end_game.witch_order.action.enchant": "Enchant",
+  "gui.the_end_game.witch_order.action.villager_trade": "Trade",
+  "gui.the_end_game.witch_order.action.cure": "Cure",
+  "gui.the_end_game.witch_order.action.consume": "Use",
+  "gui.the_end_game.witch_order.action.travel": "Travel",
+  "gui.the_end_game.witch_order.action.sleep": "Sleep"
 }

@@ -1,0 +1,31 @@
+{
+  "orders": [
+    {
+      "min_reputation": 50,
+      "max_reputation": 74,
+      "reward_reputation": [5, 6],
+      "reward_exp": [100, 120],
+      "order_time": 1800,
+      "order_timehold": 1800,
+      "order": "the_end_game:level3"
+    },
+    {
+      "min_reputation": 50,
+      "max_reputation": 74,
+      "reward_reputation": [5, 6],
+      "reward_exp": [100, 120],
+      "order_time": 0,
+      "order_timehold": 1800,
+      "order": "the_end_game:level3"
+    },
+    {
+      "min_reputation": 50,
+      "max_reputation": 74,
+      "reward_reputation": [5, 6],
+      "reward_exp": [100, 120],
+      "order_time": 1800,
+      "order_timehold": 1800,
+      "order": "the_end_game:level3"
+    }
+  ]
+}

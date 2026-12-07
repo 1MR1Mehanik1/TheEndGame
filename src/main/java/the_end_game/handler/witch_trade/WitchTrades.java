@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
@@ -22,9 +24,10 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+import java.util.Optional;
 
 public final class WitchTrades extends SimpleJsonResourceReloadListener {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -51,36 +54,90 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
         return level;
     }
 
-    public static float markup(int reputation) { return reputation < 0 ? 1.0F + Math.min(0.5F, -reputation / 100.0F) : 1.0F; }
+    public static float markup(int reputation) { return reputation < 0 ? 1.0F + (-reputation * 0.03F) : 1.0F; }
 
-    public static MerchantOffers offers(int reputation, UUID witchId) {
+    public static MerchantOffers offers(int reputation, Witch witch) {
+        return offerEntries(reputation, witch).offers();
+    }
+
+    public static OfferBundle offerEntries(int reputation, Witch witch) {
         MerchantOffers offers = new MerchantOffers();
+        Map<MerchantOffer, String> keys = new IdentityHashMap<>();
+        List<Optional<ItemCost>> thirdCosts = new ArrayList<>();
         float markup = markup(reputation);
         for (Level level : data.levels()) {
             boolean active = reputation < 0 ? level.minReputation() == 0 : reputation >= level.minReputation();
             if (!active || level.patterns().isEmpty()) {
                 continue;
             }
-            Pattern pattern = level.patterns().get(patternIndex(witchId, level, level.patterns().size()));
-            for (Trade trade : pattern.trades()) {
+            int patternIndex = patternIndex(witch, level);
+            Pattern pattern = level.patterns().get(patternIndex);
+            List<Trade> trades = pattern.trades();
+            for (int tradeIndex = 0; tradeIndex < trades.size(); tradeIndex++) {
+                Trade trade = trades.get(tradeIndex);
                 Item costItem = BuiltInRegistries.ITEM.get(trade.cost());
                 Item resultItem = BuiltInRegistries.ITEM.get(trade.result());
                 if (costItem == Items.AIR || resultItem == Items.AIR) {
                     continue;
                 }
-                int costCount = Math.max(1, Math.round(trade.costCount() * markup));
-                costCount = Math.min(costCount, costItem.getDefaultInstance().getMaxStackSize());
+                int costCount = markedCount(trade.costCount(), costItem, markup);
+                Optional<ItemCost> cost2 = Optional.empty();
+                if (trade.cost2() != null) {
+                    Item cost2Item = BuiltInRegistries.ITEM.get(trade.cost2());
+                    if (cost2Item == Items.AIR) {
+                        continue;
+                    }
+                    cost2 = Optional.of(new ItemCost(cost2Item, markedCount(trade.cost2Count(), cost2Item, markup)));
+                }
                 ItemStack result = new ItemStack(resultItem, trade.resultCount());
-                offers.add(new MerchantOffer(new ItemCost(costItem, costCount), result, trade.maxUses(), 0, 0.0F));
+                MerchantOffer offer = new MerchantOffer(new ItemCost(costItem, costCount), cost2, result, trade.maxUses(), 0, 0.0F);
+                Optional<ItemCost> cost3 = Optional.empty();
+                if (trade.cost3() != null) {
+                    Item cost3Item = BuiltInRegistries.ITEM.get(trade.cost3());
+                    if (cost3Item == Items.AIR) {
+                        continue;
+                    }
+                    cost3 = Optional.of(new ItemCost(cost3Item, markedCount(trade.cost3Count(), cost3Item, markup)));
+                }
+                String key = usesKey(level, patternIndex, tradeIndex);
+                int used = Math.min(witch.getPersistentData().getInt(key), trade.maxUses());
+                for (int i = 0; i < used; i++) {
+                    offer.increaseUses();
+                }
+                offers.add(offer);
+                thirdCosts.add(cost3);
+                keys.put(offer, key);
             }
         }
-        return offers;
+        return new OfferBundle(offers, keys, thirdCosts);
     }
 
-    private static int patternIndex(UUID witchId, Level level, int size) {
-        long hash = witchId.getMostSignificantBits() ^ witchId.getLeastSignificantBits();
-        hash ^= level.minReputation() * 0x9E3779B97F4A7C15L;
-        return (int) Math.floorMod(hash, size);
+    public static void saveUses(Witch witch, String key, int uses) {
+        witch.getPersistentData().putInt(key, uses);
+    }
+
+    private static String usesKey(Level level, int patternIndex, int tradeIndex) {
+        return "the_end_game.trade_uses_" + level.minReputation() + "_" + patternIndex + "_" + tradeIndex;
+    }
+
+    private static int markedCount(int count, Item item, float markup) {
+        int marked = Math.max(1, Math.round(count * markup));
+        return Math.min(marked, item.getDefaultInstance().getMaxStackSize());
+    }
+
+    private static int patternIndex(Witch witch, Level level) {
+        CompoundTag data = witch.getPersistentData();
+        String key = "the_end_game.trade_pattern_" + level.minReputation();
+        int size = level.patterns().size();
+        if (data.contains(key)) {
+            int index = data.getInt(key);
+            if (index >= 0 && index < size) {
+                return index;
+            }
+        }
+        int index = witch.getRandom().nextInt(size);
+        data.putInt(key, index);
+        return index;
     }
 
     @Override protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager resourceManager, ProfilerFiller profiler) {
@@ -123,12 +180,23 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
         ResourceLocation cost = ResourceLocation.tryParse(GsonHelper.getAsString(object, "cost"));
         ResourceLocation result = ResourceLocation.tryParse(GsonHelper.getAsString(object, "result"));
         if (cost == null || result == null) { return null; }
-        return new Trade(cost, GsonHelper.getAsInt(object, "cost_count", 1), result, GsonHelper.getAsInt(object, "result_count", 1), GsonHelper.getAsInt(object, "max_uses", 12));
+        ResourceLocation cost2 = object.has("cost2") ? ResourceLocation.tryParse(GsonHelper.getAsString(object, "cost2")) : null;
+        ResourceLocation cost3 = object.has("cost3") ? ResourceLocation.tryParse(GsonHelper.getAsString(object, "cost3")) : null;
+        return new Trade(cost, GsonHelper.getAsInt(object, "cost_count", 1), result, GsonHelper.getAsInt(object, "result_count", 1), GsonHelper.getAsInt(object, "max_uses", 12), cost2, GsonHelper.getAsInt(object, "cost2_count", 1), cost3, GsonHelper.getAsInt(object, "cost3_count", 1));
     }
 
-    public record Trade(ResourceLocation cost, int costCount, ResourceLocation result, int resultCount, int maxUses) {}
+    public record Trade(ResourceLocation cost, int costCount, ResourceLocation result, int resultCount, int maxUses, ResourceLocation cost2, int cost2Count, ResourceLocation cost3, int cost3Count) {
+        public Trade(ResourceLocation cost, int costCount, ResourceLocation result, int resultCount, int maxUses) {
+            this(cost, costCount, result, resultCount, maxUses, null, 0, null, 0);
+        }
+
+        public Trade(ResourceLocation cost, int costCount, ResourceLocation result, int resultCount, int maxUses, ResourceLocation cost2, int cost2Count) {
+            this(cost, costCount, result, resultCount, maxUses, cost2, cost2Count, null, 0);
+        }
+    }
     public record Pattern(List<Trade> trades) {}
     public record Level(int minReputation, int tradeLevel, List<Pattern> patterns) {}
+    public record OfferBundle(MerchantOffers offers, Map<MerchantOffer, String> keys, List<Optional<ItemCost>> thirdCosts) {}
 
     private record Data(List<Level> levels) {
         private static Data defaults() {
@@ -139,14 +207,20 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
                                     trade("minecraft:redstone", 4, "minecraft:emerald", 1, 12))),
                             new Pattern(List.of(
                                     trade("minecraft:emerald", 1, "minecraft:gunpowder", 2, 12),
-                                    trade("minecraft:coal", 4, "minecraft:emerald", 1, 12))))),
+                                    trade("minecraft:coal", 4, "minecraft:emerald", 1, 12))),
+                            new Pattern(List.of(
+                                    trade2("minecraft:emerald", 1, "minecraft:redstone", 2, "minecraft:glowstone_dust", 2, 12),
+                                    trade2("minecraft:coal", 2, "minecraft:gunpowder", 1, "minecraft:emerald", 1, 12))))),
                     new Level(25, 1, List.of(
                             new Pattern(List.of(
                                     trade("minecraft:emerald", 1, "minecraft:spider_eye", 2, 12),
                                     trade("minecraft:sugar", 3, "minecraft:emerald", 1, 12))),
                             new Pattern(List.of(
                                     trade("minecraft:emerald", 1, "minecraft:slime_ball", 2, 12),
-                                    trade("minecraft:glass_bottle", 3, "minecraft:emerald", 1, 12))))),
+                                    trade("minecraft:glass_bottle", 3, "minecraft:emerald", 1, 12))),
+                            new Pattern(List.of(
+                                    trade2("minecraft:emerald", 1, "minecraft:sugar", 2, "minecraft:spider_eye", 2, 12),
+                                    trade2("minecraft:glass_bottle", 1, "minecraft:glowstone_dust", 2, "minecraft:emerald", 1, 12))))),
                     new Level(50, 2, List.of(
                             new Pattern(List.of(
                                     trade("minecraft:emerald", 2, "minecraft:blaze_powder", 1, 12),
@@ -172,6 +246,10 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
 
         private static Trade trade(String cost, int costCount, String result, int resultCount, int maxUses) {
             return new Trade(ResourceLocation.parse(cost), costCount, ResourceLocation.parse(result), resultCount, maxUses);
+        }
+
+        private static Trade trade2(String cost, int costCount, String cost2, int cost2Count, String result, int resultCount, int maxUses) {
+            return new Trade(ResourceLocation.parse(cost), costCount, ResourceLocation.parse(result), resultCount, maxUses, ResourceLocation.parse(cost2), cost2Count);
         }
     }
 }

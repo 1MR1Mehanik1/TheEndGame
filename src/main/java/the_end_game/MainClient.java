@@ -13,6 +13,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import the_end_game.init.*;
+import the_end_game.handler.witch_trade.WitchMerchantScreen;
 import the_end_game.init.block.table.*;
 import the_end_game.init.block.table_theories.*;
 
@@ -25,7 +26,10 @@ public class MainClient {
 
     @SubscribeEvent public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers e) { InitBlock.regRenderBE(e); }
 
-    @SubscribeEvent public static void onRegisterMenuScreens(RegisterMenuScreensEvent e) { e.register(InitMenu.TABLE_THEORIES.get(), TableTheoriesScreen::new); }
+    @SubscribeEvent public static void onRegisterMenuScreens(RegisterMenuScreensEvent e) {
+        e.register(InitMenu.TABLE_THEORIES.get(), TableTheoriesScreen::new);
+        e.register(InitMenu.WITCH_MERCHANT.get(), WitchMerchantScreen::new);
+    }
 
     @SubscribeEvent public static void onRegisterClientExtensions(RegisterClientExtensionsEvent e) {
         e.registerItem(new IClientItemExtensions() { @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return TableItemRenderer.INSTANCE; } }, InitBlock.TABLE.get().asItem());

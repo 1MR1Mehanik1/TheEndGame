@@ -1,0 +1,53 @@
+{
+  "list": {
+    "bread": {
+      "item": {
+        "minecraft:bread": 6
+      }
+    },
+    "coal": {
+      "item": {
+        "minecraft:coal": 8
+      }
+    },
+    "chicken": {
+      "kill": {
+        "minecraft:chicken": 4
+      }
+    },
+    "cow_breed": {
+      "breed": {
+        "minecraft:cow": 1
+      }
+    },
+    "wolf_tame": {
+      "tame": {
+        "minecraft:wolf": 1
+      }
+    },
+    "cod_fish": {
+      "fish": {
+        "minecraft:cod": 3
+      }
+    },
+    "sharpness": {
+      "enchant": {
+        "minecraft:sharpness": 1
+      }
+    },
+    "trade": {
+      "villager_trade": 3
+    },
+    "eat_bread": {
+      "consume": {
+        "minecraft:bread": 3
+      }
+    },
+    "walk": {
+      "travel": 500
+    },
+    "sleep": {
+      "sleep": 1
+    }
+  }
+}

@@ -5,12 +5,15 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import the_end_game.handler.vanilla_3x3.Vanilla3x3Events;
+import the_end_game.handler.witch_trade.WitchTradeNetwork;
 import the_end_game.init.*;
 import the_end_game.init.block.table.Table;
 import the_end_game.init.block.table_theories.TableTheories;
 import the_end_game.init.research.ResearchInteraction;
 import the_end_game.init.research.Researches;
 import the_end_game.handler.witch_trade.WitchTrades;
+import the_end_game.handler.witch_trade.WitchOrders;
+import the_end_game.handler.witch_trade.WitchOrderNetwork;
 
 @Mod(Main.MOD_ID)
 public class Main {
@@ -25,8 +28,11 @@ public class Main {
         InitPlayerVariables.register(modBus);
         Researches.register();
         WitchTrades.register();
+        WitchOrders.register();
 
         Vanilla3x3Events.register(modBus);
+        WitchTradeNetwork.register(modBus);
+        WitchOrderNetwork.register(modBus);
         addEventBus();
     }
 
