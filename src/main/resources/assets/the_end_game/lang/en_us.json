@@ -20,6 +20,7 @@
   "gui.the_end_game.witch_order.placeholder": "Order #%s",
   "gui.the_end_game.witch_order.title": "Order #%s",
   "gui.the_end_game.witch_order.turn_in": "Turn in",
+  "gui.the_end_game.witch_order.any": "any",
   "gui.the_end_game.witch_order.action.kill": "Kill",
   "gui.the_end_game.witch_order.action.item": "Bring",
   "gui.the_end_game.witch_order.action.breed": "Breed",

@@ -2,16 +2,26 @@ package the_end_game.handler.witch_trade;
 
 import java.util.List;
 import java.util.ArrayList;
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSelectTradePacket;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import org.joml.Quaternionf;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
@@ -76,6 +86,7 @@ public final class WitchMerchantScreen extends AbstractContainerScreen<WitchMerc
     private boolean ordersOpen;
     private boolean orderDragging;
     private int orderScroll;
+    private Component orderTooltip;
     private float toggleHover;
     private long toggleHoverLast;
 
@@ -157,6 +168,9 @@ public final class WitchMerchantScreen extends AbstractContainerScreen<WitchMerc
         if (this.ordersOpen) {
             this.renderOrders(graphics, mouseX, mouseY);
             this.renderTooltip(graphics, mouseX, mouseY);
+            if (this.orderTooltip != null) {
+                graphics.renderTooltip(this.font, this.orderTooltip, mouseX, mouseY);
+            }
             return;
         }
         MerchantOffers offers = this.menu.getOffers();
@@ -287,6 +301,7 @@ public final class WitchMerchantScreen extends AbstractContainerScreen<WitchMerc
     }
 
     private void renderOrders(GuiGraphics graphics, int mouseX, int mouseY) {
+        this.orderTooltip = null;
         graphics.enableScissor(this.leftPos + ORDER_X, this.topPos + ORDER_Y,
                 this.leftPos + ORDER_X + ORDER_WIDTH, this.topPos + ORDER_CLIP_BOTTOM);
         for (int row = 0; row < ORDER_VISIBLE; row++) {
@@ -304,8 +319,23 @@ public final class WitchMerchantScreen extends AbstractContainerScreen<WitchMerc
             String reward = "+" + order.rewardReputation() + " +" + order.rewardExp() + "xp";
             int rewardWidth = Math.round(this.font.width(reward) * 0.82F);
             this.drawScaledText(graphics, reward, x + ORDER_BUTTON_X - 4 - rewardWidth, y + 8, 0xFFC890, 0.82F);
-            String summary = this.targetSummary(order);
-            this.drawScrollingText(graphics, summary, x + 10, y + 21, ORDER_BUTTON_X - 14, 0xFFB8A888, 0.82F);
+            String action = Component.translatable("gui.the_end_game.witch_order.action." + order.action()).getString() + ":";
+            this.drawScaledText(graphics, action, x + 10, y + 21, 0xFFB8A888, 0.82F);
+            int targetX = x + 10 + Math.round(this.font.width(action) * 0.82F) + 4;
+            int textX = targetX;
+            int textWidth = Math.max(8, x + ORDER_BUTTON_X - 4 - targetX);
+            String summary;
+            if (this.renderOrderTarget(graphics, order, targetX, y + 21)) {
+                summary = this.targetProgress(order);
+                textX = targetX + 22;
+                textWidth = Math.max(8, x + ORDER_BUTTON_X - 4 - textX);
+                if (mouseX >= targetX - 1 && mouseX < targetX + 17 && mouseY >= y + 14 && mouseY < y + 34) {
+                    this.orderTooltip = this.targetName(order);
+                }
+            } else {
+                summary = this.targetDetails(order);
+            }
+            this.drawScrollingText(graphics, summary, textX, y + 21, textWidth, 0xFFB8A888, 0.82F);
             boolean canAccept = !order.accepted() && !order.locked();
             boolean canTurnIn = order.accepted() && !order.locked() && order.complete();
             boolean canDecline = order.accepted() && !order.locked();
@@ -337,19 +367,53 @@ public final class WitchMerchantScreen extends AbstractContainerScreen<WitchMerc
         return this.ordersOpen ? TOGGLE_Y - 4 : TOGGLE_Y;
     }
 
-    private String targetSummary(WitchOrderView order) {
-        String action = Component.translatable("gui.the_end_game.witch_order.action." + order.action()).getString();
+    private String targetProgress(WitchOrderView order) {
+        int count = order.counts().get(0);
+        int progress = order.progresses().get(0);
+        String text = Math.min(progress, count) + "/" + count;
+        if (order.targetIds().size() > 1) {
+            text += " +" + (order.targetIds().size() - 1);
+        }
+        long ticks = order.locked() ? order.lockRemaining() : order.accepted() ? order.orderRemaining() : order.holdRemaining();
+        if (ticks > 0) {
+            text += " " + this.formatTime(ticks);
+        }
+        return text;
+    }
+
+    private String targetDetails(WitchOrderView order) {
         if (order.targetIds().isEmpty()) {
-            return action;
+            return "";
         }
         String id = order.targetIds().get(0);
-        String name = id.substring(id.indexOf(':') + 1);
+        ResourceLocation location = ResourceLocation.tryParse(id);
+        String name = location != null && location.getPath().equals("any")
+                ? Component.translatable("gui.the_end_game.witch_order.any").getString()
+                : id.substring(id.indexOf(':') + 1);
         int count = order.counts().get(0);
         int progress = order.progresses().get(0);
         String more = order.targetIds().size() > 1 ? " +" + (order.targetIds().size() - 1) : "";
         long ticks = order.locked() ? order.lockRemaining() : order.accepted() ? order.orderRemaining() : order.holdRemaining();
         String time = ticks > 0 ? " " + this.formatTime(ticks) : "";
-        return action + ": " + name + more + " " + Math.min(progress, count) + "/" + count + time;
+        return name + more + " " + Math.min(progress, count) + "/" + count + time;
+    }
+
+    private Component targetName(WitchOrderView order) {
+        if (order.targetIds().isEmpty()) {
+            return null;
+        }
+        ResourceLocation location = ResourceLocation.tryParse(order.targetIds().get(0));
+        if (location == null || location.getPath().equals("any")) {
+            return null;
+        }
+        if (this.isItemAction(order.action())) {
+            ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(location));
+            return stack.isEmpty() ? null : stack.getHoverName();
+        }
+        if (this.isEntityAction(order.action())) {
+            return BuiltInRegistries.ENTITY_TYPE.get(location).getDescription();
+        }
+        return null;
     }
 
     private String formatTime(long ticks) {
@@ -378,8 +442,83 @@ public final class WitchMerchantScreen extends AbstractContainerScreen<WitchMerc
         this.drawScaledText(graphics, text, x - offset, y, color, scale);
         this.drawScaledText(graphics, text, x - offset + cycle, y, color, scale);
         graphics.disableScissor();
-        graphics.enableScissor(this.leftPos + ORDER_X, this.topPos + ORDER_Y,
-                this.leftPos + ORDER_X + ORDER_WIDTH, this.topPos + ORDER_CLIP_BOTTOM);
+    }
+
+    private boolean renderOrderTarget(GuiGraphics graphics, WitchOrderView order, int x, int y) {
+        if (order.targetIds().isEmpty()) {
+            return false;
+        }
+        ResourceLocation location = ResourceLocation.tryParse(order.targetIds().get(0));
+        if (location == null || location.getPath().equals("any")) {
+            return false;
+        }
+        String action = order.action();
+        if (this.isItemAction(action)) {
+            return this.renderItemTarget(graphics, location, x, y);
+        }
+        if (this.isEntityAction(action)) {
+            return this.renderEntityTarget(graphics, location, x, y);
+        }
+        return false;
+    }
+
+    private boolean isItemAction(String action) {
+        return action.equals("item") || action.equals("fish") || action.equals("consume");
+    }
+
+    private boolean isEntityAction(String action) {
+        return action.equals("kill") || action.equals("breed") || action.equals("tame") || action.equals("cure");
+    }
+
+    private boolean renderItemTarget(GuiGraphics graphics, ResourceLocation location, int x, int y) {
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(location));
+        if (stack.isEmpty()) {
+            return false;
+        }
+        stack.setCount(1);
+        graphics.renderItem(stack, x, y - 4);
+        return true;
+    }
+
+    private boolean renderEntityTarget(GuiGraphics graphics, ResourceLocation location, int x, int y) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null) {
+            return false;
+        }
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(location);
+        Entity entity = type.create(level);
+        if (entity == null) {
+            return false;
+        }
+        entity.setYRot(210.0F);
+        if (entity instanceof LivingEntity living) {
+            living.yBodyRot = 210.0F;
+            living.yBodyRotO = 210.0F;
+            living.yHeadRot = 210.0F;
+            living.yHeadRotO = 210.0F;
+        }
+        float height = Math.max(0.5F, entity.getBbHeight());
+        float width = Math.max(0.5F, entity.getBbWidth());
+        float scale = 14.0F / Math.max(height, width * 1.4F);
+        EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        graphics.pose().pushPose();
+        graphics.pose().translate(x + 8.0F, y + 2.0F, 50.0F);
+        graphics.pose().scale(scale, scale, -scale);
+        graphics.pose().translate(0.0F, height / 2.0F, 0.0F);
+        graphics.pose().mulPose(new Quaternionf().rotateZ((float) Math.PI));
+        graphics.pose().mulPose(new Quaternionf().rotateX((float) Math.toRadians(-30.0)));
+        Lighting.setupForEntityInInventory();
+        dispatcher.setRenderShadow(false);
+        try {
+            RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0F, 1.0F,
+                    graphics.pose(), graphics.bufferSource(), 15728880));
+            graphics.flush();
+        } finally {
+            dispatcher.setRenderShadow(true);
+            graphics.pose().popPose();
+            Lighting.setupFor3DItems();
+        }
+        return true;
     }
 
     private void renderOrderButton(GuiGraphics graphics, int x, int y, boolean accept, boolean active, boolean hovered, String labelKey) {
