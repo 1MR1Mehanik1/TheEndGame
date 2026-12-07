@@ -1,8 +1,10 @@
 package the_end_game;
 
 import gcapi_model_animation.GCApiInitClient;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -14,7 +16,9 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import the_end_game.handler.util.Handler;
+import the_end_game.init.item.etericon.client.DevSelection;
 import the_end_game.init.*;
 import the_end_game.handler.witch_trade.WitchMerchantScreen;
 import the_end_game.init.block.table.*;
@@ -37,6 +41,13 @@ public class MainClient {
     @SubscribeEvent public static void onRegisterMenuScreens(RegisterMenuScreensEvent e) {
         e.register(InitMenu.TABLE_THEORIES.get(), TableTheoriesScreen::new);
         e.register(InitMenu.WITCH_MERCHANT.get(), WitchMerchantScreen::new);
+    }
+
+    @SubscribeEvent public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof LocalPlayer player) || !DevSelection.isPicking()) { return; }
+        DevSelection.pick(event.getPos());
+        event.setCanceled(true);
+        player.displayClientMessage(Component.translatable("gui.the_end_game.etericon.dev.picked", event.getPos().getX(), event.getPos().getY(), event.getPos().getZ()), true);
     }
 
     @SubscribeEvent public static void onRegisterClientExtensions(RegisterClientExtensionsEvent e) {

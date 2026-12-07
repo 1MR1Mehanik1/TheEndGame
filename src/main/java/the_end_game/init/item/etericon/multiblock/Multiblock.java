@@ -1,10 +1,13 @@
 package the_end_game.init.item.etericon.multiblock;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -14,9 +17,11 @@ import java.util.Map;
 import java.util.function.BiFunction;
 
 public final class Multiblock implements IMultiblock {
+    private static final char[] SYMBOLS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".toCharArray();
     private final ResourceLocation name;
     private final char[][][] rawPattern;
     private final Map<BlockPos, Matcher> matchers;
+    private final Map<BlockPos, CompoundTag> blockEntities;
     private final int width;
     private final int height;
     private final int depth;
@@ -72,6 +77,56 @@ public final class Multiblock implements IMultiblock {
             }
         }
         this.matchers = Collections.unmodifiableMap(resolved);
+        this.blockEntities = Collections.emptyMap();
+    }
+
+    public Multiblock(ResourceLocation name, List<BlockEntry> blocks) {
+        if (blocks == null || blocks.isEmpty()) { throw new IllegalArgumentException("Multiblock " + name + " has no blocks"); }
+        this.name = name;
+        int maxX = 0;
+        int maxY = 0;
+        int maxZ = 0;
+        for (BlockEntry entry : blocks) {
+            maxX = Math.max(maxX, entry.offset().getX());
+            maxY = Math.max(maxY, entry.offset().getY());
+            maxZ = Math.max(maxZ, entry.offset().getZ());
+        }
+        this.width = maxX + 1;
+        this.height = maxY + 1;
+        this.depth = maxZ + 1;
+        this.rawPattern = new char[this.width][this.height][this.depth];
+        this.xOffset = 0;
+        this.yOffset = 0;
+        this.zOffset = 0;
+        Map<BlockState, Character> symbols = new LinkedHashMap<>();
+        Map<BlockPos, Matcher> resolved = new LinkedHashMap<>();
+        Map<BlockPos, CompoundTag> entities = new LinkedHashMap<>();
+        for (BlockEntry entry : blocks) {
+            BlockPos offset = entry.offset();
+            BlockState state = entry.state();
+            Character symbol = symbols.get(state);
+            if (symbol == null) {
+                int index = symbols.size();
+                if (index >= SYMBOLS.length) { throw new IllegalArgumentException("Multiblock " + name + " has too many block states"); }
+                symbol = SYMBOLS[index];
+                symbols.put(state, symbol);
+            }
+            this.rawPattern[offset.getX()][offset.getY()][offset.getZ()] = symbol;
+            resolved.put(offset, Matcher.state(state));
+            if (entry.nbt() != null && !entry.nbt().isEmpty()) { entities.put(offset, entry.nbt().copy()); }
+        }
+        for (int x = 0; x < this.width; x++) {
+            for (int y = 0; y < this.height; y++) {
+                for (int z = 0; z < this.depth; z++) {
+                    BlockPos offset = new BlockPos(x, y, z);
+                    if (!resolved.containsKey(offset)) {
+                        resolved.put(offset, Matcher.state(Blocks.AIR.defaultBlockState()));
+                    }
+                }
+            }
+        }
+        this.matchers = Collections.unmodifiableMap(resolved);
+        this.blockEntities = Collections.unmodifiableMap(entities);
     }
 
     private static List<List<String>> toLayers(String[][] pattern) { return Arrays.stream(pattern).map(Arrays::asList).toList(); }
@@ -140,6 +195,25 @@ public final class Multiblock implements IMultiblock {
         };
     }
 
+    public boolean forEachBlock(BlockPos center, Rotation rotation, Mirror mirror, BlockConsumer consumer) {
+        BlockPos start = getStart(center, rotation, mirror);
+        for (Map.Entry<BlockPos, Matcher> entry : this.matchers.entrySet()) {
+            BlockPos offset = entry.getKey();
+            int[] transformed = transform(offset.getX(), offset.getZ(), rotation, mirror);
+            BlockPos pos = start.offset(transformed[0], offset.getY(), transformed[1]);
+            CompoundTag nbt = this.blockEntities.get(offset);
+            if (!consumer.accept(pos, entry.getValue().mirror(mirror).rotate(rotation).getDefaultState(), nbt)) { return false; }
+        }
+        return true;
+    }
+
+    public CompoundTag getBlockEntity(BlockPos offset) {
+        CompoundTag tag = this.blockEntities.get(offset);
+        return tag == null ? null : tag.copy();
+    }
+
+    public Map<BlockPos, CompoundTag> getBlockEntities() { return this.blockEntities; }
+
     @Override public ResourceLocation getName() { return this.name; }
     @Override public Map<BlockPos, Matcher> getMatchers() { return this.matchers; }
     @Override public int getWidth() { return this.width; }
@@ -149,4 +223,11 @@ public final class Multiblock implements IMultiblock {
     @Override public int getYOffset() { return this.yOffset; }
     @Override public int getZOffset() { return this.zOffset; }
     @Override public char[][][] getRawPattern() { return this.rawPattern.clone(); }
+
+    public record BlockEntry(BlockPos offset, BlockState state, CompoundTag nbt) {}
+
+    @FunctionalInterface
+    public interface BlockConsumer {
+        boolean accept(BlockPos pos, BlockState state, CompoundTag nbt);
+    }
 }

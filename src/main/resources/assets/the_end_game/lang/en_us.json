@@ -44,5 +44,20 @@
   "gui.the_end_game.witch_trade.tab.orders.open": "Switch to orders",
   "gui.the_end_game.witch_trade.tab.orders.current": "Orders",
   "gui.the_end_game.witch_trade.tab.trade.open": "Switch to trading",
-  "gui.the_end_game.witch_trade.tab.trade.current": "Trading"
+  "gui.the_end_game.witch_trade.tab.trade.current": "Trading",
+  "gui.the_end_game.etericon.settings": "Settings",
+  "gui.the_end_game.etericon.back_to_help": "Back to help",
+  "gui.the_end_game.etericon.dev.coord1": "Point 1",
+  "gui.the_end_game.etericon.dev.coord2": "Point 2",
+  "gui.the_end_game.etericon.dev.cancel": "Cancel",
+  "gui.the_end_game.etericon.dev.save": "Save structure",
+  "gui.the_end_game.etericon.dev.coords": "%s, %s, %s",
+  "gui.the_end_game.etericon.dev.picked": "Point set: %s, %s, %s",
+  "gui.the_end_game.etericon.dev.select_both": "Select both points",
+  "gui.the_end_game.etericon.dev.saved": "Saved %s (%s blocks)",
+  "gui.the_end_game.etericon.dev.save_failed": "Save failed: %s",
+  "commands.the_end_game.multiblock.placed": "Placed multiblock %s (%s blocks)",
+  "commands.the_end_game.multiblock.unknown": "Unknown multiblock: %s",
+  "commands.the_end_game.multiblock.no_target": "Look at a block within 10 blocks",
+  "commands.the_end_game.multiblock.invalid_rotation": "Unknown rotation: %s"
 }

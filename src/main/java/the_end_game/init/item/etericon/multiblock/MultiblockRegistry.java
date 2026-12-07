@@ -11,6 +11,9 @@ public final class MultiblockRegistry {
     public static void register(IMultiblock multiblock) {
         MULTIBLOCKS.put(multiblock.getName(), multiblock);
     }
+    public static void clear() {
+        MULTIBLOCKS.clear();
+    }
     public static IMultiblock get(ResourceLocation id) {
         return MULTIBLOCKS.get(id);
     }

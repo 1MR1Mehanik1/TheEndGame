@@ -1,0 +1,49 @@
+{
+  "pattern": [
+    [
+      "---Q---",
+      "-------",
+      "-------",
+      "Q-----Q",
+      "-------",
+      "-------",
+      "---Q---"
+    ],
+    [
+      "---B---",
+      "-------",
+      "-------",
+      "B-----B",
+      "-------",
+      "-------",
+      "---B---"
+    ],
+    [
+      "---B---",
+      "-------",
+      "-------",
+      "B-----B",
+      "-------",
+      "-------",
+      "---B---"
+    ],
+    [
+      "---B---",
+      "--ONO--",
+      "-OSLSO-",
+      "BNL0LNB",
+      "-OSLSO-",
+      "--ONO--",
+      "---B---"
+    ]
+  ],
+  "palette": {
+    "B": "minecraft:bone_block[axis=y]",
+    "Q": "minecraft:chiseled_quartz_block",
+    "O": "minecraft:obsidian",
+    "N": "minecraft:nether_bricks",
+    "S": "minecraft:soul_sand",
+    "L": "minecraft:lava",
+    "0": "minecraft:bone_block[axis=y]"
+  }
+}

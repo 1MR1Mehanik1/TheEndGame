@@ -38,6 +38,7 @@ public final class BookScene {
     public void clampSpread(int size) { this.spread = Math.max(0, Math.min(Math.max(0, size - 1), this.spread)); }
 
     public void draw(GuiGraphics graphics) {
+        EtericonAtlas.drawCoverFrame(graphics, 0, 0);
         EtericonAtlas.drawBook(graphics);
         BookEntry entry = this.screen.entryId() == null ? null : ClientEtericonData.catalog().entry(this.screen.entryId());
         if (entry == null) { return; }

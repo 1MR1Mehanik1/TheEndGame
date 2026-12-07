@@ -1,0 +1,14 @@
+{
+  "pattern": [
+    [
+      "01",
+      "23"
+    ]
+  ],
+  "palette": {
+    "0": "minecraft:stone",
+    "1": "minecraft:oak_planks",
+    "2": "minecraft:cobblestone",
+    "3": "minecraft:oak_log[axis=y]"
+  }
+}

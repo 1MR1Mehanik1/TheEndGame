@@ -13,6 +13,7 @@ import the_end_game.handler.witch_trade.WitchTrades;
 import the_end_game.handler.witch_trade.WitchOrders;
 import the_end_game.handler.witch_trade.WitchOrderNetwork;
 import the_end_game.init.item.theory.research.TheoryResearch;
+import the_end_game.init.multiblock.MultiblockReloadListener;
 
 @Mod(Main.MOD_ID)
 public class Main {
@@ -28,6 +29,7 @@ public class Main {
         TheoryResearch.register();
         WitchTrades.register();
         WitchOrders.register();
+        MultiblockReloadListener.register();
 
         Vanilla3x3Events.register(modBus);
         WitchTradeNetwork.register(modBus);

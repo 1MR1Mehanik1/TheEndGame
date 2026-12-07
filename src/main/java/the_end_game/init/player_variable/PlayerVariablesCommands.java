@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import the_end_game.init.item.etericon.EtericonApi;
+import the_end_game.init.multiblock.MultiblockCommand;
 
 import java.util.function.*;
 
@@ -23,7 +24,8 @@ public final class PlayerVariablesCommands {
                         .then(variable("researchPoint", Variable.RESEARCH_POINT))
                         .then(variable("stateMind", Variable.STATE_MIND))
                         .then(variable("stateMindMadness", Variable.STATE_MIND_MADNESS))
-                        .then(variable("witchyReputation", Variable.WITCHY_REPUTATION))));
+                        .then(variable("witchyReputation", Variable.WITCHY_REPUTATION)))
+                .then(MultiblockCommand.node()));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> variable(String name, Variable variable) {

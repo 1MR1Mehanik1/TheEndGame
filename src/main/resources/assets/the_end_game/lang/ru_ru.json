@@ -71,6 +71,17 @@
   "gui.the_end_game.etericon.click_open": "Нажмите, чтобы открыть",
   "gui.the_end_game.etericon.search": "Поиск",
   "gui.the_end_game.etericon.help": "Справка",
+  "gui.the_end_game.etericon.settings": "Настройки",
+  "gui.the_end_game.etericon.back_to_help": "В справку",
+  "gui.the_end_game.etericon.dev.coord1": "Точка 1",
+  "gui.the_end_game.etericon.dev.coord2": "Точка 2",
+  "gui.the_end_game.etericon.dev.cancel": "Отмена",
+  "gui.the_end_game.etericon.dev.save": "Сохранить структуру",
+  "gui.the_end_game.etericon.dev.coords": "%s, %s, %s",
+  "gui.the_end_game.etericon.dev.picked": "Точка выбрана: %s, %s, %s",
+  "gui.the_end_game.etericon.dev.select_both": "Выберите обе точки",
+  "gui.the_end_game.etericon.dev.saved": "Сохранено %s (%s блоков)",
+  "gui.the_end_game.etericon.dev.save_failed": "Ошибка сохранения: %s",
   "gui.the_end_game.etericon.special.hint1": "W/S — закладки",
   "gui.the_end_game.etericon.special.hint2": "A/D — страницы закладок",
   "gui.the_end_game.etericon.special.search": "Верхняя закладка — поиск",
@@ -191,5 +202,9 @@
   "gui.the_end_game.witch_trade.tab.orders.open": "Перейти к заказам",
   "gui.the_end_game.witch_trade.tab.orders.current": "Заказы",
   "gui.the_end_game.witch_trade.tab.trade.open": "Перейти к торговле",
-  "gui.the_end_game.witch_trade.tab.trade.current": "Торговля"
+  "gui.the_end_game.witch_trade.tab.trade.current": "Торговля",
+  "commands.the_end_game.multiblock.placed": "Мультиблок %s размещён (%s блоков)",
+  "commands.the_end_game.multiblock.unknown": "Неизвестный мультиблок: %s",
+  "commands.the_end_game.multiblock.no_target": "Посмотрите на блок в пределах 10 блоков",
+  "commands.the_end_game.multiblock.invalid_rotation": "Неизвестный поворот: %s"
 }

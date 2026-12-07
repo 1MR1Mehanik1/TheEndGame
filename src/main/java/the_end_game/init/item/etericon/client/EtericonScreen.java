@@ -31,6 +31,7 @@ import the_end_game.init.item.etericon.book.EntryState;
 import the_end_game.init.item.etericon.book.UnlockCondition;
 import the_end_game.init.item.etericon.network.ClickEntryPayload;
 import the_end_game.init.item.etericon.network.ConfirmEntryPayload;
+import the_end_game.init.item.etericon.network.SetDevModePayload;
 import the_end_game.init.item.etericon.client.scene.extra.ExtraScene;
 import the_end_game.init.item.etericon.client.scene.book.BookScene;
 import the_end_game.init.item.etericon.client.scene.book.EntityPreview;
@@ -46,6 +47,11 @@ import java.util.UUID;
 
 public final class EtericonScreen extends Screen {
     private static final Map<UUID, SavedView> SAVED_VIEWS = new HashMap<>();
+    private static final long DEV_CLICK_WINDOW_MS = 5000L;
+    private static final int DEV_CLICK_TARGET = 10;
+    private static boolean devModeUnlocked;
+    private long devClickStart;
+    private int devClicks;
     private static final int MAP_PAPER_Y = 0;
     public static final int MAP_PAPER_WIDTH = 272;
     private static final int MAP_PAPER_HEIGHT = 180;
@@ -202,6 +208,13 @@ public final class EtericonScreen extends Screen {
         this.mode = Mode.EXTRA;
     }
 
+    public void openDevModeScene() {
+        if (!devModeEnabled()) { return; }
+        this.mapScene.closeSearch();
+        this.extraScene.openDevMode(this.mode);
+        this.mode = Mode.EXTRA;
+    }
+
     public void onProgress(BookProgress progress) {
         if (this.mode == Mode.BOOK && this.entryId != null) {
             BookEntry entry = ClientEtericonData.catalog().entry(this.entryId);
@@ -254,9 +267,9 @@ public final class EtericonScreen extends Screen {
             graphics.pose().popPose();
         }
 
-//        graphics.pose().pushPose();
-//        graphics.pose().translate(this.sceneX, this.sceneY, 0.0F);
-//        graphics.pose().scale(this.sceneScale, this.sceneScale, 1.0F);
+        graphics.pose().pushPose();
+        graphics.pose().translate(this.sceneX, this.sceneY, 0.0F);
+        graphics.pose().scale(this.sceneScale, this.sceneScale, 1.0F);
         if (this.mode == Mode.EXTRA) { this.extraScene.drawPage(graphics); }
         int tooltipWidth = usesBookScene() ? EtericonAtlas.BOOK_WIDTH : this.mapScene.mapSceneWidth();
         if (this.hoveredEntry != null) {
@@ -274,7 +287,7 @@ public final class EtericonScreen extends Screen {
         } else if (this.hoveredButtonTooltip != null) {
             EtericonTooltip.draw(graphics, this.font, this.sceneMouseX, this.sceneMouseY, this.hoveredButtonTooltip, -EtericonLayout.SCENE_TOP_OVERHANG, tooltipWidth, EtericonLayout.SCENE_HEIGHT);
         }
-//        graphics.pose().popPose();
+        graphics.pose().popPose();
     }
 
     @Override public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) { graphics.fill(0, 0, this.width, this.height, 0xC0100818); }
@@ -312,6 +325,32 @@ public final class EtericonScreen extends Screen {
 
     public int sceneMouseY() { return this.sceneMouseY; }
 
+    public boolean devModeAvailable() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.player != null && minecraft.player.hasPermissions(2);
+    }
+
+    public boolean devModeUnlocked() { return devModeUnlocked; }
+
+    public boolean devModeEnabled() { return ClientEtericonData.devMode(); }
+
+    public void toggleDevMode() {
+        if (!devModeAvailable()) { return; }
+        boolean enabled = !ClientEtericonData.devMode();
+        ClientEtericonData.setDevMode(enabled);
+        PacketDistributor.sendToServer(new SetDevModePayload(enabled));
+    }
+
+    private void registerDevClick() {
+        long now = System.currentTimeMillis();
+        if (this.devClickStart == 0L || now - this.devClickStart > DEV_CLICK_WINDOW_MS) {
+            this.devClickStart = now;
+            this.devClicks = 0;
+        }
+        this.devClicks++;
+        if (this.devClicks >= DEV_CLICK_TARGET) { devModeUnlocked = true; }
+    }
+
     public void setHoveredButtonTooltip(List<Component> tooltip) { this.hoveredButtonTooltip = tooltip; }
 
     public void addClickable(int x, int y, int width, int height, Runnable action) { this.clickables.add(new Clickable(x, y, width, height, action)); }
@@ -336,6 +375,15 @@ public final class EtericonScreen extends Screen {
         else { EtericonAtlas.drawAtlasIcon(graphics, 408, 419, 36, 36, x + 2, y + EtericonLayout.STATIC_TAB_HEIGHT - 16, 10, 10); }
     }
 
+    public void drawDevModeTab(GuiGraphics graphics, int x, int y, boolean hovered) {
+        graphics.pose().pushPose();
+        if (hovered) { y += 3; }
+        graphics.pose().translate(x + EtericonLayout.STATIC_TAB_WIDTH, y, 0.0F);
+        graphics.pose().mulPose(Axis.ZP.rotationDegrees(90.0F));
+        EtericonAtlas.drawAtlasIcon(graphics, 399, 311, 78, 23, 0, 0, EtericonLayout.STATIC_TAB_HEIGHT, EtericonLayout.STATIC_TAB_WIDTH);
+        graphics.pose().popPose();
+    }
+
     private record SavedView(Mode mode, ResourceLocation chapterId, ResourceLocation entryId, EntryState entryState, int spread, ResourceLocation extraPageId, double panX, double panY, double zoom, int bookmarkPage) {}
 
     public void drawMap(GuiGraphics graphics) {
@@ -349,10 +397,13 @@ public final class EtericonScreen extends Screen {
     public void drawBackButton(GuiGraphics graphics, int x, Runnable action) { drawBackButton(graphics, x, 1, action); }
 
     public void drawBackButton(GuiGraphics graphics, int x, int y, Runnable action) {
+        drawBackButton(graphics, x, y, Component.translatable("gui.the_end_game.etericon.back"), action);
+    }
+
+    public void drawBackButton(GuiGraphics graphics, int x, int y, Component tooltip, Runnable action) {
         boolean hovered = isInside(this.sceneMouseX, this.sceneMouseY, x, y, 18, 12);
         if (hovered) {
-//            graphics.fill(x, y, x + 18, y + 12, 0x22FFFFFF);
-            this.hoveredButtonTooltip = List.of(Component.translatable("gui.the_end_game.etericon.back"));
+            this.hoveredButtonTooltip = List.of(tooltip);
         }
         EtericonAtlas.drawBackArrow(graphics, x, y, hovered);
         addClickable(x, y, 18, 12, action);
@@ -900,6 +951,7 @@ public final class EtericonScreen extends Screen {
         if (button != 0) { return super.mouseClicked(mouseX, mouseY, button); }
         int mx = (int) Math.floor((mouseX - this.sceneX) / this.sceneScale);
         int my = (int) Math.floor((mouseY - this.sceneY) / this.sceneScale);
+        registerDevClick();
         for (int index = this.clickables.size() - 1; index >= 0; index--) {
             Clickable clickable = this.clickables.get(index);
             if (isInside(mx, my, clickable.x, clickable.y, clickable.width, clickable.height)) {

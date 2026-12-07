@@ -1,5 +1,6 @@
 package the_end_game.init.item.etericon.network;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -17,6 +18,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import the_end_game.init.InitItem;
 import the_end_game.init.InitPlayerVariables;
+import the_end_game.init.multiblock.MultiblockSaver;
 import the_end_game.init.item.etericon.EtericonApi;
 import the_end_game.init.item.etericon.book.BookCatalog;
 import the_end_game.init.item.etericon.book.BookEntry;
@@ -40,14 +42,17 @@ public final class EtericonNetwork {
     private static final long ACTION_COOLDOWN_MS = 150L;
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("2");
+        PayloadRegistrar registrar = event.registrar("4");
         registrar.playToClient(OpenBookPayload.TYPE, OpenBookPayload.STREAM_CODEC, EtericonNetwork::handleClientOpen);
         registrar.playToClient(CatalogPayload.TYPE, CatalogPayload.STREAM_CODEC, EtericonNetwork::handleClientCatalog);
         registrar.playToClient(ProgressPayload.TYPE, ProgressPayload.STREAM_CODEC, EtericonNetwork::handleClientProgress);
         registrar.playToClient(ProgressNoticePayload.TYPE, ProgressNoticePayload.STREAM_CODEC, EtericonNetwork::handleClientNotice);
         registrar.playToClient(OpenEntryPayload.TYPE, OpenEntryPayload.STREAM_CODEC, EtericonNetwork::handleClientOpenEntry);
+        registrar.playToClient(DevModePayload.TYPE, DevModePayload.STREAM_CODEC, EtericonNetwork::handleClientDevMode);
         registrar.playToServer(ClickEntryPayload.TYPE, ClickEntryPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleClick(payload, context)));
         registrar.playToServer(ConfirmEntryPayload.TYPE, ConfirmEntryPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleConfirm(payload, context)));
+        registrar.playToServer(SetDevModePayload.TYPE, SetDevModePayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleSetDevMode(payload, context)));
+        registrar.playToServer(SaveStructurePayload.TYPE, SaveStructurePayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleSaveStructure(payload, context)));
     }
 
     private static void handleClientOpen(OpenBookPayload payload, IPayloadContext context) {
@@ -70,6 +75,30 @@ public final class EtericonNetwork {
         if (FMLEnvironment.dist == Dist.CLIENT) { context.enqueueWork(() -> ClientPayloadHandler.handleOpenEntry(payload)); }
     }
 
+    private static void handleClientDevMode(DevModePayload payload, IPayloadContext context) {
+        if (FMLEnvironment.dist == Dist.CLIENT) { context.enqueueWork(() -> ClientPayloadHandler.handleDevMode(payload.enabled())); }
+    }
+
+    private static void handleSetDevMode(SetDevModePayload payload, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player) || !player.hasPermissions(2)) { return; }
+        PlayerVariablesApi.mutate(player, variables -> variables.setDevMode(payload.enabled()));
+        PacketDistributor.sendToPlayer(player, new DevModePayload(payload.enabled()));
+    }
+
+    private static void handleSaveStructure(SaveStructurePayload payload, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player) || !player.hasPermissions(2) || !PlayerVariablesApi.get(player).devMode()) { return; }
+        if (payload.first().distSqr(payload.second()) > 128.0D * 128.0D) {
+            player.displayClientMessage(Component.translatable("gui.the_end_game.etericon.dev.save_failed", "too far"), false);
+            return;
+        }
+        try {
+            MultiblockSaver.Result result = MultiblockSaver.save(player, payload.first(), payload.second());
+            player.displayClientMessage(Component.translatable("gui.the_end_game.etericon.dev.saved", result.name(), result.volume()), false);
+        } catch (Exception exception) {
+            player.displayClientMessage(Component.translatable("gui.the_end_game.etericon.dev.save_failed", exception.getMessage()), false);
+        }
+    }
+
     public static void open(ServerPlayer player) {
         BookCatalog catalog = BookManager.getOrJavaOnly();
         BookProgress progress = EtericonApi.getProgress(player);
@@ -80,7 +109,7 @@ public final class EtericonNetwork {
         String cached = SENT_VERSIONS.get(player.getUUID());
         String catalogJson = version.equals(cached) ? "" : BookJson.catalogToJson(catalog);
         if (!catalogJson.isEmpty()) { SENT_VERSIONS.put(player.getUUID(), version); }
-        PacketDistributor.sendToPlayer(player, new OpenBookPayload(version, catalogJson, progress.toJson().toString()));
+        PacketDistributor.sendToPlayer(player, new OpenBookPayload(version, catalogJson, progress.toJson().toString(), PlayerVariablesApi.get(player).devMode()));
     }
 
     public static void broadcastCatalog() {

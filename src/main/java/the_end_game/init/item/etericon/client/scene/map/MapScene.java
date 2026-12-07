@@ -476,6 +476,12 @@ public final class MapScene {
         boolean bottomHovered = this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), bottomX, bottomVisibleY, EtericonLayout.STATIC_TAB_WIDTH, bottomVisibleHeight);
         this.screen.drawStaticTab(graphics, 1, topX, topY, true, topHovered);
         this.screen.drawStaticTab(graphics, 1, bottomX, bottomY, false, bottomHovered);
+        if (this.screen.devModeEnabled()) {
+            int devModeX = bottomX + EtericonLayout.STATIC_TAB_WIDTH + 2;
+            boolean devModeHovered = this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), devModeX, bottomVisibleY, EtericonLayout.STATIC_TAB_WIDTH, bottomVisibleHeight);
+            this.screen.drawDevModeTab(graphics, devModeX, bottomY, devModeHovered);
+            this.screen.addClickable(devModeX, bottomVisibleY, EtericonLayout.STATIC_TAB_WIDTH, bottomVisibleHeight, this.screen::openDevModeScene);
+        }
         if (topHovered) { this.screen.setHoveredButtonTooltip(List.of(Component.translatable("gui.the_end_game.etericon.search"))); }
         if (bottomHovered) { this.screen.setHoveredButtonTooltip(List.of(Component.translatable("gui.the_end_game.etericon.help"))); }
         this.screen.addClickable(topX, topY, EtericonLayout.STATIC_TAB_WIDTH, topVisibleHeight, this.screen::toggleSearch);
@@ -668,7 +674,10 @@ public final class MapScene {
         graphics.pose().pushPose();
         graphics.pose().translate(0.0F, 0.0F, 150.0F);
 
-        if (pageCount <= 1) { return; }
+        if (pageCount <= 1) {
+            graphics.pose().popPose();
+            return;
+        }
         int centerX = this.mapPaperX + 136;
         int y = BookmarkLayout.DEFAULT.pageArrowY();
         int arrowWidth = BookmarkLayout.DEFAULT.pageArrowWidth();
