@@ -6,9 +6,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import the_end_game.Main;
+import the_end_game.handler.util.Handler;
 
 public record CraftBlockedPayload(int containerId, boolean blocked, String message, String info) implements CustomPacketPayload {
-    public static final CustomPacketPayload.Type<CraftBlockedPayload> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Main.MOD_ID, "craft_blocked"));
+    public static final CustomPacketPayload.Type<CraftBlockedPayload> TYPE = new CustomPacketPayload.Type<>(Handler.nameID("craft_blocked"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CraftBlockedPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, CraftBlockedPayload::containerId,

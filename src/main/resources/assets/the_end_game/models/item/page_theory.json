@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "the_end_game:item/page_theory" },
+  "overrides": [
+    {
+      "predicate": { "the_end_game:theory_completed": 1.0 },
+      "model": "the_end_game:item/page_theory_ready"
+    }
+  ]
+}

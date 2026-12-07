@@ -23,7 +23,7 @@ public final class WitchAmulet {
     public static ItemStack find(Player player) {
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(InitItem.WITCH_AMULET.get())) {
+            if (stack.is(InitItem.PRIMAL_WITCH_AMULET.get())) {
                 return stack;
             }
         }

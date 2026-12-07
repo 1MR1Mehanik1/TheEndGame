@@ -48,6 +48,7 @@ public class TableTheoriesRenderer extends GeoBlockRenderer {
         boolean paper = false;
         int paperCount = 0;
         boolean inkwell = false;
+        boolean ink = false;
         boolean feather = false;
         boolean theory = false;
         if (blockEntity instanceof TableTheoriesEntity table) {
@@ -57,20 +58,26 @@ public class TableTheoriesRenderer extends GeoBlockRenderer {
                     paper = true;
                     paperCount += stack.getCount();
                 }
-                if (slot == 1 && stack.is(InitItem.INKWELL.get())) inkwell = true;
+                if (slot == 1 && stack.is(InitItem.INKWELL.get())) {
+                    inkwell = true;
+                    ink = true;
+                } else if (slot == 1 && stack.is(Items.GLASS_BOTTLE)) {
+                    inkwell = true;
+                    ink = false;
+                }
                 if (slot == 2 && stack.is(InitItem.WRITING_FEATHER.get())) feather = true;
-                if (slot == 3 && stack.is(InitItem.THEORY.get())) theory = true;
+                if (slot == 3 && stack.is(InitItem.PAGE_THEORY.get())) theory = true;
             }
         }
 
         setBone(model, "paper", paper);
         setBone(model, "leaf_1", paperCount >= 1);
-        setBone(model, "leaf_4", paperCount >= 4);
-        setBone(model, "leaf_8", paperCount >= 8);
-        setBone(model, "leaf_16", paperCount >= 16);
+        setBone(model, "leaf_4", paperCount >= 8);
+        setBone(model, "leaf_8", paperCount >= 16);
+        setBone(model, "leaf_16", paperCount >= 32);
         setBone(model, "paper_researches", theory);
         setBone(model, "inkwell", inkwell);
-        setBone(model, "ink", inkwell);
+        setBone(model, "ink", ink);
         setBone(model, "stopper", inkwell && !feather);
         setBone(model, "featherontable", feather && !inkwell);
         setBone(model, "featherininkwell", inkwell && feather);
