@@ -178,5 +178,18 @@
   "gui.the_end_game.witch_order.action.cure": "Вылечить",
   "gui.the_end_game.witch_order.action.consume": "Использовать",
   "gui.the_end_game.witch_order.action.travel": "Пройти",
-  "gui.the_end_game.witch_order.action.sleep": "Поспать"
+  "gui.the_end_game.witch_order.action.sleep": "Поспать",
+  "gui.the_end_game.witch_order.tooltip.action": "Действие: %s",
+  "gui.the_end_game.witch_order.tooltip.reward": "+%s репутации, +%s опыта",
+  "gui.the_end_game.witch_order.tooltip.time": "Осталось: %s",
+  "gui.the_end_game.witch_order.tooltip.no_time": "Без ограничения по времени",
+  "gui.the_end_game.witch_order.tooltip.hold": "Исчезнет через: %s",
+  "gui.the_end_game.witch_order.tooltip.no_hold": "Без ограничения по времени",
+  "gui.the_end_game.witch_order.tooltip.locked": "Следующий заказ через: %s",
+  "gui.the_end_game.witch_order.tooltip.hint": "Выполните задание и нажмите «Сдать».",
+  "gui.the_end_game.witch_trade.reputation": "Репутация: %s",
+  "gui.the_end_game.witch_trade.tab.orders.open": "Перейти к заказам",
+  "gui.the_end_game.witch_trade.tab.orders.current": "Заказы",
+  "gui.the_end_game.witch_trade.tab.trade.open": "Перейти к торговле",
+  "gui.the_end_game.witch_trade.tab.trade.current": "Торговля"
 }

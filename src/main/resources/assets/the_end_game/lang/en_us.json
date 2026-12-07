@@ -31,5 +31,18 @@
   "gui.the_end_game.witch_order.action.cure": "Cure",
   "gui.the_end_game.witch_order.action.consume": "Use",
   "gui.the_end_game.witch_order.action.travel": "Travel",
-  "gui.the_end_game.witch_order.action.sleep": "Sleep"
+  "gui.the_end_game.witch_order.action.sleep": "Sleep",
+  "gui.the_end_game.witch_order.tooltip.action": "Action: %s",
+  "gui.the_end_game.witch_order.tooltip.reward": "+%s reputation, +%s experience",
+  "gui.the_end_game.witch_order.tooltip.time": "Time left: %s",
+  "gui.the_end_game.witch_order.tooltip.no_time": "No time limit",
+  "gui.the_end_game.witch_order.tooltip.hold": "Disappears in: %s",
+  "gui.the_end_game.witch_order.tooltip.no_hold": "No time limit",
+  "gui.the_end_game.witch_order.tooltip.locked": "Next order in: %s",
+  "gui.the_end_game.witch_order.tooltip.hint": "Complete the order, then press Turn in.",
+  "gui.the_end_game.witch_trade.reputation": "Reputation: %s",
+  "gui.the_end_game.witch_trade.tab.orders.open": "Switch to orders",
+  "gui.the_end_game.witch_trade.tab.orders.current": "Orders",
+  "gui.the_end_game.witch_trade.tab.trade.open": "Switch to trading",
+  "gui.the_end_game.witch_trade.tab.trade.current": "Trading"
 }
