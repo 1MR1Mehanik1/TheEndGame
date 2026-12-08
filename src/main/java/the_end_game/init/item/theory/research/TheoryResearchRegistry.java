@@ -4,18 +4,22 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
 public final class TheoryResearchRegistry {
     private static final Map<Block, Research> BLOCKS = new HashMap<>();
     private static final Map<EntityType<?>, Research> ENTITIES = new HashMap<>();
+    private static final List<Research> ALL = new ArrayList<>();
 
     public static Research registerBlock(ResourceLocation id, Block block, float chance, TheoryResearch.TRDifficulty difficulty) {
         validate(id, chance, difficulty);
         Research research = new Research(id, chance, difficulty);
         if (BLOCKS.putIfAbsent(Objects.requireNonNull(block), research) != null) { throw new IllegalArgumentException("Block already registered: " + block); }
+        ALL.add(research);
         return research;
     }
 
@@ -23,11 +27,28 @@ public final class TheoryResearchRegistry {
         validate(id, chance, difficulty);
         Research research = new Research(id, chance, difficulty);
         if (ENTITIES.putIfAbsent(Objects.requireNonNull(type), research) != null) { throw new IllegalArgumentException("Entity already registered: " + type); }
+        ALL.add(research);
         return research;
     }
 
     public static Research block(Block block) { return BLOCKS.get(block); }
     public static Research entity(EntityType<?> type) { return ENTITIES.get(type); }
+
+    public static List<Research> all() { return List.copyOf(ALL); }
+
+    public static EntityType<?> entityTypeOf(ResourceLocation id) {
+        for (Map.Entry<EntityType<?>, Research> entry : ENTITIES.entrySet()) {
+            if (entry.getValue().id.equals(id)) { return entry.getKey(); }
+        }
+        return null;
+    }
+
+    public static Block blockOf(ResourceLocation id) {
+        for (Map.Entry<Block, Research> entry : BLOCKS.entrySet()) {
+            if (entry.getValue().id.equals(id)) { return entry.getKey(); }
+        }
+        return null;
+    }
 
     private static void validate(ResourceLocation id, float chance, TheoryResearch.TRDifficulty difficulty) {
         Objects.requireNonNull(id);

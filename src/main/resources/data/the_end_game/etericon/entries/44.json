@@ -1,0 +1,23 @@
+{
+  "title": "фаф",
+  "chapter": "the_end_game:primary_research",
+  "shape": "square",
+  "x": 91.253716,
+  "y": 63.82449,
+  "requires": [
+    "the_end_game:12",
+    "the_end_game:2312"
+  ],
+  "unlock": [
+    {
+      "type": "theory",
+      "theory": "the_end_game:zombie"
+    }
+  ],
+  "icon": {
+    "item": "minecraft:book",
+    "count": 1,
+    "width": 16,
+    "height": 16
+  }
+}

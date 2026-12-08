@@ -19,7 +19,8 @@ public final class PlayerVariables {
             Codec.INT.optionalFieldOf("state_mind_madness", DEFAULT_STATE_MIND_MADNESS).forGetter(PlayerVariables::stateMindMadness),
             Codec.INT.optionalFieldOf("witchy_reputation", DEFAULT_WITCHY_REPUTATION).forGetter(PlayerVariables::witchyReputation),
             CompoundTag.CODEC.optionalFieldOf("witch_orders", new CompoundTag()).forGetter(PlayerVariables::witchOrders),
-            Codec.BOOL.optionalFieldOf("devmode", false).forGetter(PlayerVariables::devMode)
+            Codec.BOOL.optionalFieldOf("devmode", false).forGetter(PlayerVariables::devMode),
+            Codec.BOOL.optionalFieldOf("editor_mode", false).forGetter(PlayerVariables::editorMode)
     ).apply(instance, PlayerVariables::new));
 
     private int research_point;
@@ -28,24 +29,30 @@ public final class PlayerVariables {
     private int witchy_reputation;
     private CompoundTag witchOrders;
     private boolean devMode;
+    private boolean editorMode;
 
-    public PlayerVariables() { this(DEFAULT_RESEARCH_POINT, DEFAULT_STATE_MIND, DEFAULT_STATE_MIND_MADNESS, DEFAULT_WITCHY_REPUTATION, new CompoundTag(), false); }
+    public PlayerVariables() { this(DEFAULT_RESEARCH_POINT, DEFAULT_STATE_MIND, DEFAULT_STATE_MIND_MADNESS, DEFAULT_WITCHY_REPUTATION, new CompoundTag(), false, false); }
 
     public PlayerVariables(int researchPoint, int stateMind, int stateMindMadness, int witchyReputation) {
-        this(researchPoint, stateMind, stateMindMadness, witchyReputation, new CompoundTag(), false);
+        this(researchPoint, stateMind, stateMindMadness, witchyReputation, new CompoundTag(), false, false);
     }
 
     public PlayerVariables(int researchPoint, int stateMind, int stateMindMadness, int witchyReputation, CompoundTag witchOrders) {
-        this(researchPoint, stateMind, stateMindMadness, witchyReputation, witchOrders, false);
+        this(researchPoint, stateMind, stateMindMadness, witchyReputation, witchOrders, false, false);
     }
 
     public PlayerVariables(int researchPoint, int stateMind, int stateMindMadness, int witchyReputation, CompoundTag witchOrders, boolean devMode) {
+        this(researchPoint, stateMind, stateMindMadness, witchyReputation, witchOrders, devMode, false);
+    }
+
+    public PlayerVariables(int researchPoint, int stateMind, int stateMindMadness, int witchyReputation, CompoundTag witchOrders, boolean devMode, boolean editorMode) {
         this.research_point = researchPoint;
         this.state_mind = stateMind;
         this.state_mind_madness = stateMindMadness;
         this.witchy_reputation = Mth.clamp(witchyReputation, MIN_WITCHY_REPUTATION, MAX_WITCHY_REPUTATION);
         this.witchOrders = witchOrders.copy();
         this.devMode = devMode;
+        this.editorMode = editorMode;
     }
 
     public int researchPoint() { return this.research_point; }
@@ -54,6 +61,7 @@ public final class PlayerVariables {
     public int witchyReputation() { return this.witchy_reputation; }
     public CompoundTag witchOrders() { return this.witchOrders; }
     public boolean devMode() { return this.devMode; }
+    public boolean editorMode() { return this.editorMode; }
 
     public void setResearchPoint(int research) { this.research_point = research; }
     public void setStateMind(int mind) { this.state_mind = mind; }
@@ -62,4 +70,5 @@ public final class PlayerVariables {
     public void addWitchyReputation(int amount) { setWitchyReputation(this.witchy_reputation + amount); }
     public void setWitchOrders(CompoundTag orders) { this.witchOrders = orders.copy(); }
     public void setDevMode(boolean devMode) { this.devMode = devMode; }
+    public void setEditorMode(boolean editorMode) { this.editorMode = editorMode; }
 }

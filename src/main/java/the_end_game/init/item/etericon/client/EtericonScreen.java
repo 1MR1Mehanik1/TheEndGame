@@ -32,9 +32,11 @@ import the_end_game.init.item.etericon.book.UnlockCondition;
 import the_end_game.init.item.etericon.network.ClickEntryPayload;
 import the_end_game.init.item.etericon.network.ConfirmEntryPayload;
 import the_end_game.init.item.etericon.network.SetDevModePayload;
+import the_end_game.init.item.etericon.network.SetEditorModePayload;
 import the_end_game.init.item.etericon.client.scene.extra.ExtraScene;
 import the_end_game.init.item.etericon.client.scene.book.BookScene;
 import the_end_game.init.item.etericon.client.scene.book.EntityPreview;
+import the_end_game.init.item.etericon.client.editor.EditorMenu;
 import the_end_game.init.item.etericon.client.scene.map.MapScene;
 
 import java.util.ArrayList;
@@ -74,6 +76,8 @@ public final class EtericonScreen extends Screen {
     private final ExtraScene extraScene = new ExtraScene(this);
     private final BookScene bookScene = new BookScene(this);
     private final MapScene mapScene = new MapScene(this);
+    private final EditorMenu editorMenu = new EditorMenu(this);
+
     private final List<Clickable> clickables = new ArrayList<>();
     private final Map<BookContent.Multiblock, MultiblockPreviewState> multiblockPreviews = new HashMap<>();
 
@@ -287,6 +291,7 @@ public final class EtericonScreen extends Screen {
         } else if (this.hoveredButtonTooltip != null) {
             EtericonTooltip.draw(graphics, this.font, this.sceneMouseX, this.sceneMouseY, this.hoveredButtonTooltip, -EtericonLayout.SCENE_TOP_OVERHANG, tooltipWidth, EtericonLayout.SCENE_HEIGHT);
         }
+        if (this.mode == Mode.MAP) { this.editorMenu.draw(graphics); }
         graphics.pose().popPose();
     }
 
@@ -340,6 +345,25 @@ public final class EtericonScreen extends Screen {
         ClientEtericonData.setDevMode(enabled);
         PacketDistributor.sendToServer(new SetDevModePayload(enabled));
     }
+
+    public boolean editorModeVisible() { return devModeAvailable() && devModeEnabled(); }
+
+    public boolean editorModeEnabled() { return ClientEtericonData.editorMode() && devModeEnabled(); }
+
+    public void toggleEditorMode() {
+        if (!editorModeVisible()) { return; }
+        boolean enabled = !ClientEtericonData.editorMode();
+        ClientEtericonData.setEditorMode(enabled);
+        if (!enabled) { this.editorMenu.close(); }
+        PacketDistributor.sendToServer(new SetEditorModePayload(enabled));
+    }
+
+    /** Открыт ли диалог/меню редактора: тогда клики по узлам карты нужно глушить. */
+    public boolean editorMenuOpen() { return this.editorMenu.isOpen(); }
+
+    public MapScene mapScene() { return this.mapScene; }
+
+    public Mode mode() { return this.mode; }
 
     private void registerDevClick() {
         long now = System.currentTimeMillis();
@@ -576,7 +600,7 @@ public final class EtericonScreen extends Screen {
             drawRecipeSlot(graphics, inputs.get(index), x + index * step, y);
         }
         int arrowX = x + Math.min(3, inputs.size()) * step + 2;
-        drawScaledText(graphics, Component.literal("Р Р†РІР‚В РІР‚в„ў"), arrowX, y + 5, 0.8F, 0xFF5A4A3A, false);
+        drawScaledText(graphics, Component.literal("\u2192"), arrowX, y + 5, 0.8F, 0xFF5A4A3A, false);
         int resultX = arrowX + 14;
         drawRecipeSlot(graphics, result, resultX, y);
         int height = slot + (link.caption().getString().isEmpty() ? 0 : 9);
@@ -694,7 +718,7 @@ public final class EtericonScreen extends Screen {
             if (!stack.isEmpty()) { drawStack(graphics, stack, slotX + 1, slotY + 1, 16); }
         }
         int arrowX = x + 60;
-        drawScaledText(graphics, Component.literal("Р Р†РІР‚В РІР‚в„ў"), arrowX, y + 22, 0.8F, 0xFF5A4A3A, false);
+        drawScaledText(graphics, Component.literal("\u2192"), arrowX, y + 22, 0.8F, 0xFF5A4A3A, false);
         int resultX = x + 72;
         int resultY = y + 19;
         graphics.fill(resultX, resultY, resultX + 20, resultY + 20, 0x55FFFFFF);
@@ -729,12 +753,12 @@ public final class EtericonScreen extends Screen {
             for (ResourceLocation required : entry.requires()) {
                 BookEntry parent = ClientEtericonData.catalog().entry(required);
                 if (parent == null) {
-                    lines.add(Component.literal("Р Р†Р вЂљРЎС› " + required).withStyle(ChatFormatting.GRAY));
+                    lines.add(Component.literal("\u2022 " + required).withStyle(ChatFormatting.GRAY));
                     continue;
                 }
                 EntryState parentState = progress.stateOf(parent);
                 ChatFormatting color = parentState == EntryState.OPENED ? ChatFormatting.GREEN : ChatFormatting.RED;
-                lines.add(Component.literal("Р Р†Р вЂљРЎС› ").append(parent.title()).append(Component.literal(" Р Р†Р вЂљРІР‚Сњ ")).append(Component.translatable("gui.the_end_game.etericon.state." + parentState.getSerializedName())).withStyle(color));
+                lines.add(Component.literal("\u2022 ").append(parent.title()).append(Component.literal(" \u2014 ")).append(Component.translatable("gui.the_end_game.etericon.state." + parentState.getSerializedName())).withStyle(color));
             }
         }
         if (!entry.unlocks().isEmpty()) {
@@ -773,10 +797,10 @@ public final class EtericonScreen extends Screen {
 
     private Component unlockLine(UnlockCondition condition, BookProgress progress) {
         boolean satisfied = condition.isSatisfied(progress);
-        Component prefix = Component.literal(satisfied ? "Р Р†РЎС™РІР‚Сљ " : "Р Р†РЎС™РІР‚вЂќ ").withStyle(satisfied ? ChatFormatting.GREEN : ChatFormatting.RED);
+            Component prefix = Component.literal(satisfied ? "\u2713 " : "\u2717 ").withStyle(satisfied ? ChatFormatting.GREEN : ChatFormatting.RED);
         if (condition instanceof UnlockCondition.Research research) {
             boolean affordable = progress.researchPoints() >= research.points();
-            prefix = Component.literal("Р Р†РІР‚вЂќРІР‚В  ").withStyle(affordable ? ChatFormatting.GOLD : ChatFormatting.GRAY);
+            prefix = Component.literal("\u25C6 ").withStyle(affordable ? ChatFormatting.GOLD : ChatFormatting.GRAY);
             Component line = Component.translatable("gui.the_end_game.etericon.unlock.research", research.points());
             return Component.empty().append(prefix).append(line.copy().withStyle(affordable ? ChatFormatting.GOLD : ChatFormatting.GRAY));
         }
@@ -948,6 +972,7 @@ public final class EtericonScreen extends Screen {
     public boolean isInside(int mouseX, int mouseY, int x, int y, int width, int height) { return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height; }
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (this.editorMenu.mouseClicked(button)) { return true; }
         if (button != 0) { return super.mouseClicked(mouseX, mouseY, button); }
         int mx = (int) Math.floor((mouseX - this.sceneX) / this.sceneScale);
         int my = (int) Math.floor((mouseY - this.sceneY) / this.sceneScale);
@@ -981,6 +1006,7 @@ public final class EtericonScreen extends Screen {
     }
 
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (this.editorMenu.mouseScrolled(scrollY)) { return true; }
         int mx = (int) Math.floor((mouseX - this.sceneX) / this.sceneScale);
         int my = (int) Math.floor((mouseY - this.sceneY) / this.sceneScale);
         if (this.mode == Mode.MAP && isInside(mx, my, this.mapScene.mapViewX(), this.mapScene.mapViewY(), this.mapScene.mapViewWidth(), this.mapScene.mapViewHeight()) && scrollY != 0.0) {
@@ -1000,6 +1026,7 @@ public final class EtericonScreen extends Screen {
     }
 
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (this.editorMenu.keyPressed(keyCode, modifiers)) { return true; }
         if (this.mapScene.keyPressed(keyCode, modifiers)) { return true; }
         if (!this.mapScene.searchFocused() && (this.mode == Mode.MAP || this.mode == Mode.EXTRA)) {
             if (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_W) {
@@ -1042,6 +1069,7 @@ public final class EtericonScreen extends Screen {
     }
 
     @Override public boolean charTyped(char codePoint, int modifiers) {
+        if (this.editorMenu.charTyped(codePoint)) { return true; }
         if (this.mapScene.charTyped(codePoint)) { return true; }
         return super.charTyped(codePoint, modifiers);
     }

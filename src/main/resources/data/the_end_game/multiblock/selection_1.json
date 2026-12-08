@@ -1,0 +1,73 @@
+{
+  "size": [
+    1,
+    1,
+    2
+  ],
+  "blocks": [
+    {
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "state": "the_end_game:table[rotation\u003d2,waterlogged\u003dfalse]",
+      "nbt": {
+        "AnimSpeed": 1.0,
+        "LayoutYaw": 0.0,
+        "AnimPlaying": 0,
+        "AnimStart": 0,
+        "Cloth": -1,
+        "Entries": [],
+        "id": "the_end_game:table",
+        "AnimLoop": 1
+      }
+    },
+    {
+      "pos": [
+        0,
+        0,
+        1
+      ],
+      "state": "the_end_game:table[rotation\u003d2,waterlogged\u003dfalse]",
+      "nbt": {
+        "AnimSpeed": 1.0,
+        "LayoutYaw": 0.0,
+        "AnimPlaying": 0,
+        "AnimStart": 0,
+        "Cloth": -1,
+        "Entries": [
+          {
+            "Item": {
+              "count": 1,
+              "id": "minecraft:paper"
+            },
+            "Kind": 0,
+            "Count": 1,
+            "Yaw": 270.0
+          },
+          {
+            "Item": {
+              "count": 1,
+              "id": "the_end_game:writing_feather"
+            },
+            "Kind": 0,
+            "Count": 1,
+            "Yaw": 270.0
+          },
+          {
+            "Item": {
+              "count": 1,
+              "id": "the_end_game:inkwell"
+            },
+            "Kind": 0,
+            "Count": 1,
+            "Yaw": 270.0
+          }
+        ],
+        "id": "the_end_game:table",
+        "AnimLoop": 1
+      }
+    }
+  ]
+}

@@ -104,6 +104,11 @@ public final class ExtraScene {
         EtericonAtlas.drawAtlasIcon(graphics, 432, this.screen.devModeEnabled() ? 470 : 458, 11, 11, x, y, 10, 10);
         this.screen.drawScaledText(graphics, Component.literal("devmode"), x + 14, y + 1, 0.55F, 0xFF3B2A1A, false);
         this.screen.addClickable(x, y, 10, 10, this.screen::toggleDevMode);
+        if (!this.screen.devModeEnabled()) { return; }
+        int editorY = y + 13;
+        EtericonAtlas.drawAtlasIcon(graphics, 432, this.screen.editorModeEnabled() ? 470 : 458, 11, 11, x, editorY, 10, 10);
+        this.screen.drawScaledText(graphics, Component.translatable("gui.the_end_game.etericon.editor.mode"), x + 14, editorY + 1, 0.55F, 0xFF3B2A1A, false);
+        this.screen.addClickable(x, editorY, 10, 10, this.screen::toggleEditorMode);
     }
 
     private void drawDevModePage(GuiGraphics graphics, int pageX, int pageY, int pageWidth) {

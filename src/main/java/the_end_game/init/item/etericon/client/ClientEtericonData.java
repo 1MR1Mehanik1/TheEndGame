@@ -8,11 +8,13 @@ public final class ClientEtericonData {
     private static BookProgress progress = new BookProgress();
     private static String version = "";
     private static boolean devMode;
+    private static boolean editorMode;
 
     public static BookCatalog catalog() { return catalog; }
     public static BookProgress progress() { return progress; }
     public static String version() { return version; }
     public static boolean devMode() { return devMode; }
+    public static boolean editorMode() { return editorMode; }
 
     public static void set(String versionValue, BookCatalog value, BookProgress progressValue) {
         version = versionValue;
@@ -27,4 +29,5 @@ public final class ClientEtericonData {
 
     public static void setProgress(BookProgress value) { progress = value; }
     public static void setDevMode(boolean value) { devMode = value; }
+    public static void setEditorMode(boolean value) { editorMode = value; }
 }

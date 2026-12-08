@@ -1,0 +1,16 @@
+{
+  "title": "12312",
+  "chapter": "the_end_game:primary_research",
+  "shape": "square",
+  "x": -0.60020024,
+  "y": 64.76699,
+  "requires": [
+    "the_end_game:primary_research/etericon"
+  ],
+  "icon": {
+    "item": "minecraft:book",
+    "count": 1,
+    "width": 16,
+    "height": 16
+  }
+}

@@ -31,12 +31,17 @@ public final class ClientPayloadHandler {
             JsonObject json = JsonParser.parseString(payload.progress()).getAsJsonObject();
             ClientEtericonData.set(payload.version(), catalog, BookProgress.fromJson(json));
             ClientEtericonData.setDevMode(payload.devMode());
+            ClientEtericonData.setEditorMode(payload.editorMode());
             Minecraft.getInstance().setScreen(new EtericonScreen());
         } catch (Exception exception) { LOGGER.error("Unable to open Etericon", exception); }
     }
 
     public static void handleDevMode(boolean enabled) {
         ClientEtericonData.setDevMode(enabled);
+    }
+
+    public static void handleEditorMode(boolean enabled) {
+        ClientEtericonData.setEditorMode(enabled);
     }
 
     public static void handleCatalog(CatalogPayload payload) {

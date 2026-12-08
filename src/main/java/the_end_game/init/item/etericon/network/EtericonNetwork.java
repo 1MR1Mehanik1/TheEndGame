@@ -29,6 +29,7 @@ import the_end_game.init.item.etericon.book.EntryAccess;
 import the_end_game.init.item.etericon.book.EntryState;
 import the_end_game.init.item.etericon.book.UnlockCondition;
 import the_end_game.init.item.etericon.client.ClientPayloadHandler;
+import the_end_game.init.item.etericon.editor.EtericonEditor;
 import the_end_game.init.player_variable.PlayerVariablesApi;
 
 import java.util.List;
@@ -42,17 +43,21 @@ public final class EtericonNetwork {
     private static final long ACTION_COOLDOWN_MS = 150L;
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("4");
+        PayloadRegistrar registrar = event.registrar("5");
         registrar.playToClient(OpenBookPayload.TYPE, OpenBookPayload.STREAM_CODEC, EtericonNetwork::handleClientOpen);
         registrar.playToClient(CatalogPayload.TYPE, CatalogPayload.STREAM_CODEC, EtericonNetwork::handleClientCatalog);
         registrar.playToClient(ProgressPayload.TYPE, ProgressPayload.STREAM_CODEC, EtericonNetwork::handleClientProgress);
         registrar.playToClient(ProgressNoticePayload.TYPE, ProgressNoticePayload.STREAM_CODEC, EtericonNetwork::handleClientNotice);
         registrar.playToClient(OpenEntryPayload.TYPE, OpenEntryPayload.STREAM_CODEC, EtericonNetwork::handleClientOpenEntry);
         registrar.playToClient(DevModePayload.TYPE, DevModePayload.STREAM_CODEC, EtericonNetwork::handleClientDevMode);
+        registrar.playToClient(EditorModePayload.TYPE, EditorModePayload.STREAM_CODEC, EtericonNetwork::handleClientEditorMode);
         registrar.playToServer(ClickEntryPayload.TYPE, ClickEntryPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleClick(payload, context)));
         registrar.playToServer(ConfirmEntryPayload.TYPE, ConfirmEntryPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleConfirm(payload, context)));
         registrar.playToServer(SetDevModePayload.TYPE, SetDevModePayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleSetDevMode(payload, context)));
         registrar.playToServer(SaveStructurePayload.TYPE, SaveStructurePayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleSaveStructure(payload, context)));
+        registrar.playToServer(SetEditorModePayload.TYPE, SetEditorModePayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleSetEditorMode(payload, context)));
+        registrar.playToServer(EditorCreateEntryPayload.TYPE, EditorCreateEntryPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleEditorCreate(payload, context)));
+        registrar.playToServer(EditorEntryActionPayload.TYPE, EditorEntryActionPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleEditorAction(payload, context)));
     }
 
     private static void handleClientOpen(OpenBookPayload payload, IPayloadContext context) {
@@ -82,7 +87,44 @@ public final class EtericonNetwork {
     private static void handleSetDevMode(SetDevModePayload payload, IPayloadContext context) {
         if (!(context.player() instanceof ServerPlayer player) || !player.hasPermissions(2)) { return; }
         PlayerVariablesApi.mutate(player, variables -> variables.setDevMode(payload.enabled()));
+        if (!payload.enabled()) { PlayerVariablesApi.mutate(player, variables -> variables.setEditorMode(false)); }
         PacketDistributor.sendToPlayer(player, new DevModePayload(payload.enabled()));
+        PacketDistributor.sendToPlayer(player, new EditorModePayload(PlayerVariablesApi.get(player).editorMode()));
+    }
+
+    private static void handleClientEditorMode(EditorModePayload payload, IPayloadContext context) {
+        if (FMLEnvironment.dist == Dist.CLIENT) { context.enqueueWork(() -> ClientPayloadHandler.handleEditorMode(payload.enabled())); }
+    }
+
+    private static void handleSetEditorMode(SetEditorModePayload payload, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player) || !player.hasPermissions(2)) { return; }
+        boolean enabled = payload.enabled() && PlayerVariablesApi.get(player).devMode();
+        PlayerVariablesApi.mutate(player, variables -> variables.setEditorMode(enabled));
+        PacketDistributor.sendToPlayer(player, new EditorModePayload(enabled));
+    }
+
+    private static void handleEditorCreate(EditorCreateEntryPayload payload, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player) || !allowEditor(player)) { return; }
+        EtericonEditor.Result result = EtericonEditor.create(player, payload.id(), payload.title(), payload.chapter(), payload.x(), payload.y(), payload.shape());
+        player.displayClientMessage(result.message(), false);
+    }
+
+    private static void handleEditorAction(EditorEntryActionPayload payload, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player) || !allowEditor(player)) { return; }
+        EtericonEditor.Result result = switch (payload.action()) {
+            case EditorEntryActionPayload.ADD_PARENT -> EtericonEditor.addParent(player, payload.entryId(), payload.parentId());
+            case EditorEntryActionPayload.REMOVE_PARENT -> EtericonEditor.removeParent(player, payload.entryId(), payload.parentId());
+            case EditorEntryActionPayload.CLEAR_PARENTS -> EtericonEditor.clearParents(player, payload.entryId());
+            case EditorEntryActionPayload.SET_THEORY -> EtericonEditor.setTheory(player, payload.entryId(), payload.parentId());
+            case EditorEntryActionPayload.DELETE -> EtericonEditor.delete(player, payload.entryId());
+            default -> EtericonEditor.Result.error("gui.the_end_game.etericon.editor.error.action");
+        };
+        player.displayClientMessage(result.message(), false);
+    }
+
+    private static boolean allowEditor(ServerPlayer player) {
+        if (!player.hasPermissions(2) || !holdsBook(player)) { return false; }
+        return PlayerVariablesApi.get(player).devMode() && PlayerVariablesApi.get(player).editorMode();
     }
 
     private static void handleSaveStructure(SaveStructurePayload payload, IPayloadContext context) {
@@ -109,7 +151,7 @@ public final class EtericonNetwork {
         String cached = SENT_VERSIONS.get(player.getUUID());
         String catalogJson = version.equals(cached) ? "" : BookJson.catalogToJson(catalog);
         if (!catalogJson.isEmpty()) { SENT_VERSIONS.put(player.getUUID(), version); }
-        PacketDistributor.sendToPlayer(player, new OpenBookPayload(version, catalogJson, progress.toJson().toString(), PlayerVariablesApi.get(player).devMode()));
+        PacketDistributor.sendToPlayer(player, new OpenBookPayload(version, catalogJson, progress.toJson().toString(), PlayerVariablesApi.get(player).devMode(), PlayerVariablesApi.get(player).editorMode()));
     }
 
     public static void broadcastCatalog() {
