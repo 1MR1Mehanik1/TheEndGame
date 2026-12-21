@@ -14,26 +14,22 @@ public class ModelBinder {
     private static final Map<ResourceLocation, ResourceLocation> TEXTURE_MAP = new HashMap<>();
 
     // --- Items ---
-    public static void bind(Item item, ResourceLocation geoModel) { bind(BuiltInRegistries.ITEM.getKey(item), geoModel, null); }
-    public static void bind(Item item, ResourceLocation geoModel, ResourceLocation texture) { bind(BuiltInRegistries.ITEM.getKey(item), geoModel, texture); }
+    public static void bind(Item item, ResourceLocation gcmaModel) { bind(BuiltInRegistries.ITEM.getKey(item), gcmaModel, null); }
+    public static void bind(Item item, ResourceLocation gcmaModel, ResourceLocation texture) { bind(BuiltInRegistries.ITEM.getKey(item), gcmaModel, texture); }
 
     // --- Blocks ---
-    public static void bind(Block block, ResourceLocation geoModel) { bind(BuiltInRegistries.BLOCK.getKey(block), geoModel, null); }
-    public static void bind(Block block, ResourceLocation geoModel, ResourceLocation texture) { bind(BuiltInRegistries.BLOCK.getKey(block), geoModel, texture); }
+    public static void bind(Block block, ResourceLocation gcmaModel) { bind(BuiltInRegistries.BLOCK.getKey(block), gcmaModel, null); }
+    public static void bind(Block block, ResourceLocation gcmaModel, ResourceLocation texture) { bind(BuiltInRegistries.BLOCK.getKey(block), gcmaModel, texture); }
 
     // --- Entities ---
-    public static void bind(Class<? extends Entity> entityClass, ResourceLocation geoModel) { bind(entityClass, geoModel, null); }
-    public static void bind(Class<? extends Entity> entityClass, ResourceLocation geoModel, ResourceLocation texture) {
-        bindInternal(ResourceLocation.fromNamespaceAndPath("entity", entityClass.getName()), geoModel, texture);
-    }
+    public static void bind(Class<? extends Entity> entityClass, ResourceLocation gcmaModel) { bind(entityClass, gcmaModel, null); }
+    public static void bind(Class<? extends Entity> entityClass, ResourceLocation gcmaModel, ResourceLocation texture) { bindInternal(ResourceLocation.fromNamespaceAndPath("entity", entityClass.getName()), gcmaModel, texture); }
 
-    public static void bind(String entityId, ResourceLocation geoModel) { bind(entityId, geoModel, null); }
-    public static void bind(String entityId, ResourceLocation geoModel, ResourceLocation texture) {
-        bindInternal(ResourceLocation.fromNamespaceAndPath("entity", entityId), geoModel, texture);
-    }
+    public static void bind(String entityId, ResourceLocation gcmaModel) { bind(entityId, gcmaModel, null); }
+    public static void bind(String entityId, ResourceLocation gcmaModel, ResourceLocation texture) { bindInternal(ResourceLocation.fromNamespaceAndPath("entity", entityId), gcmaModel, texture); }
 
     // --- Universal ---
-    public static void bind(ResourceLocation key, ResourceLocation geoModel, ResourceLocation texture) { bindInternal(key, geoModel, texture); }
+    public static void bind(ResourceLocation key, ResourceLocation gcmaModel, ResourceLocation texture) { bindInternal(key, gcmaModel, texture); }
 
     // --- IModeledObject ---
     public static void bindAll(Iterable<?> objects) {
@@ -50,8 +46,7 @@ public class ModelBinder {
     }
 
     // --- Getters ---
-    public static ResourceLocation getModel(ResourceLocation key)   { return MODEL_MAP.get(key); }
-
+    public static ResourceLocation getModel(ResourceLocation key) { return MODEL_MAP.get(key); }
     public static ResourceLocation getTexture(ResourceLocation key) {
         ResourceLocation tex = TEXTURE_MAP.get(key);
         if (tex == null) {
@@ -67,18 +62,14 @@ public class ModelBinder {
         return tex;
     }
 
-    public static ResourceLocation getModel(Class<? extends Entity> cls) {
-        return MODEL_MAP.get(ResourceLocation.fromNamespaceAndPath("entity", cls.getName()));
-    }
-    public static ResourceLocation getTexture(Class<? extends Entity> cls) {
-        return getTexture(ResourceLocation.fromNamespaceAndPath("entity", cls.getName()));
-    }
+    public static ResourceLocation getModel(Class<? extends Entity> cls) { return MODEL_MAP.get(ResourceLocation.fromNamespaceAndPath("entity", cls.getName())); }
+    public static ResourceLocation getTexture(Class<? extends Entity> cls) { return getTexture(ResourceLocation.fromNamespaceAndPath("entity", cls.getName())); }
 
     public static void clear() { MODEL_MAP.clear(); TEXTURE_MAP.clear(); }
-    public static void init()  { }
+    public static void init() {}
 
-    private static void bindInternal(ResourceLocation key, ResourceLocation geoModel, ResourceLocation texture) {
-        MODEL_MAP.put(key, geoModel);
+    private static void bindInternal(ResourceLocation key, ResourceLocation gcmaModel, ResourceLocation texture) {
+        MODEL_MAP.put(key, gcmaModel);
         if (texture != null) TEXTURE_MAP.put(key, texture);
         else TEXTURE_MAP.remove(key);
     }

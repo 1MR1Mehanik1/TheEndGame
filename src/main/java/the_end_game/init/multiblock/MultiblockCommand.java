@@ -11,7 +11,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,9 +21,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import the_end_game.init.item.etericon.multiblock.IMultiblock;
-import the_end_game.init.item.etericon.multiblock.Multiblock;
-import the_end_game.init.item.etericon.multiblock.MultiblockRegistry;
+import the_end_game.Main;
 
 import java.util.List;
 import java.util.Locale;
@@ -58,18 +55,18 @@ public final class MultiblockCommand {
         ServerPlayer player = context.getSource().getPlayerOrException();
         HitResult hit = player.pick(10.0D, 1.0F, false);
         if (!(hit instanceof BlockHitResult blockHit)) {
-            context.getSource().sendFailure(Component.translatable("commands.the_end_game.multiblock.no_target"));
+            context.getSource().sendFailure(Component.translatable("commands." + Main.MOD_ID + ".multiblock.no_target"));
             return 0;
         }
         ResourceLocation id = ResourceLocationArgument.getId(context, "id");
         IMultiblock multiblock = MultiblockRegistry.get(id);
         if (!(multiblock instanceof Multiblock structure)) {
-            context.getSource().sendFailure(Component.translatable("commands.the_end_game.multiblock.unknown", id.toString()));
+            context.getSource().sendFailure(Component.translatable("commands." + Main.MOD_ID + ".multiblock.unknown", id.toString()));
             return 0;
         }
         Rotation rotation = rotationName == null ? rotationFor(player) : parseRotation(rotationName);
         if (rotation == null) {
-            context.getSource().sendFailure(Component.translatable("commands.the_end_game.multiblock.invalid_rotation", rotationName));
+            context.getSource().sendFailure(Component.translatable("commands." + Main.MOD_ID + ".multiblock.invalid_rotation", rotationName));
             return 0;
         }
         Level level = player.level();
@@ -86,7 +83,7 @@ public final class MultiblockCommand {
             placed[0]++;
             return true;
         });
-        context.getSource().sendSuccess(() -> Component.translatable("commands.the_end_game.multiblock.placed", id.toString(), placed[0]), true);
+        context.getSource().sendSuccess(() -> Component.translatable("commands." + Main.MOD_ID + ".multiblock.placed", id.toString(), placed[0]), true);
         return placed[0];
     }
 

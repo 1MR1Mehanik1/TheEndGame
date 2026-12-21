@@ -2,9 +2,9 @@ package the_end_game.init.block.table_theories;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import gcapi_model_animation.api.geo.render.built.GeoBone;
-import gcapi_model_animation.api.geo.render.built.GeoModel;
-import gcapi_model_animation.api.render.GeoBlockRenderer;
+import gcapi_model_animation.api.gcma.render.built.GCmaBone;
+import gcapi_model_animation.api.gcma.render.built.GCmaModel;
+import gcapi_model_animation.api.render.GCmaBlockRenderer;
 import gcapi_model_animation.init.basic.GCmaBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -16,10 +16,11 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import the_end_game.init.InitItem;
 
-public class TableTheoriesRenderer extends GeoBlockRenderer {
+public class TableTheoriesRenderer extends GCmaBlockRenderer {
     private static final int DISPLAY_SLOT_START = 4;
     private static final int DISPLAY_COLUMNS = 4;
     private static final int DISPLAY_ROWS = 2;
@@ -36,7 +37,7 @@ public class TableTheoriesRenderer extends GeoBlockRenderer {
         super(context);
     }
 
-    @Override public AABB getRenderBoundingBox(GCmaBlockEntity be) {
+    @Override public AABB getRenderBoundingBox(BlockEntity be) {
         if (be.getBlockState().getBlock() instanceof TableTheories) {
             BlockPos extension = be.getBlockPos().relative(be.getBlockState().getValue(TableTheories.FACING).getCounterClockWise());
             return AABB.encapsulatingFullBlocks(be.getBlockPos(), extension).inflate(0.5D);
@@ -44,7 +45,7 @@ public class TableTheoriesRenderer extends GeoBlockRenderer {
         return super.getRenderBoundingBox(be);
     }
 
-    @Override protected void preRender(GeoModel model, GCmaBlockEntity blockEntity, float partialTick, PoseStack poseStack) {
+    @Override protected void preRender(GCmaModel model, BlockEntity blockEntity, float partialTick, PoseStack poseStack) {
         boolean paper = false;
         int paperCount = 0;
         boolean inkwell = false;
@@ -84,7 +85,7 @@ public class TableTheoriesRenderer extends GeoBlockRenderer {
         if (blockEntity instanceof TableTheoriesEntity table) applyPoses(model, table);
     }
 
-    @Override public void render(GCmaBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
+    @Override public void render(BlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
         Direction facing = blockEntity.getBlockState().getValue(TableTheories.FACING);
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.0D, 0.5D);
@@ -115,14 +116,14 @@ public class TableTheoriesRenderer extends GeoBlockRenderer {
         poseStack.popPose();
     }
 
-    private static void applyPoses(GeoModel model, TableTheoriesEntity table) {
-        GeoBone inkwell = model.getBone("inkwell").orElse(null);
+    private static void applyPoses(GCmaModel model, TableTheoriesEntity table) {
+        GCmaBone inkwell = model.getBone("inkwell").orElse(null);
         if (inkwell != null) {
             inkwell.setPositionX(table.inkwellX() - 8.5F);
             inkwell.setPositionZ(table.inkwellZ() - 3.0F);
             inkwell.setRotationY((float) Math.toRadians(table.inkwellYaw()));
         }
-        GeoBone featherOnTable = model.getBone("featherontable").orElse(null);
+        GCmaBone featherOnTable = model.getBone("featherontable").orElse(null);
         if (featherOnTable != null) {
             float featherX = Mth.clamp(Math.abs(table.featherX()), 8.5F, 11.5F);
             float featherZ = Mth.clamp(table.featherZ(), -6.0F, 3.0F);
@@ -130,7 +131,7 @@ public class TableTheoriesRenderer extends GeoBlockRenderer {
             featherOnTable.setPositionZ(featherZ - 3.25F);
             featherOnTable.setRotationY((float) Math.toRadians(table.featherYaw()));
         }
-        GeoBone featherInInkwell = model.getBone("featherininkwell").orElse(null);
+        GCmaBone featherInInkwell = model.getBone("featherininkwell").orElse(null);
         if (featherInInkwell != null) {
             featherInInkwell.setPositionX(0.0F);
             featherInInkwell.setPositionY(0.0F);
@@ -139,8 +140,8 @@ public class TableTheoriesRenderer extends GeoBlockRenderer {
         }
     }
 
-    private static void setBone(GeoModel model, String name, boolean visible) {
-        GeoBone bone = model.getBone(name).orElse(null);
+    private static void setBone(GCmaModel model, String name, boolean visible) {
+        GCmaBone bone = model.getBone(name).orElse(null);
         if (bone == null) return;
         bone.isHidden = !visible;
         bone.hideChildBonesToo = !visible;

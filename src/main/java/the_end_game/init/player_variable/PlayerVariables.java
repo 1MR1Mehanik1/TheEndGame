@@ -36,11 +36,9 @@ public final class PlayerVariables {
     public PlayerVariables(int researchPoint, int stateMind, int stateMindMadness, int witchyReputation) {
         this(researchPoint, stateMind, stateMindMadness, witchyReputation, new CompoundTag(), false, false);
     }
-
     public PlayerVariables(int researchPoint, int stateMind, int stateMindMadness, int witchyReputation, CompoundTag witchOrders) {
         this(researchPoint, stateMind, stateMindMadness, witchyReputation, witchOrders, false, false);
     }
-
     public PlayerVariables(int researchPoint, int stateMind, int stateMindMadness, int witchyReputation, CompoundTag witchOrders, boolean devMode) {
         this(researchPoint, stateMind, stateMindMadness, witchyReputation, witchOrders, devMode, false);
     }

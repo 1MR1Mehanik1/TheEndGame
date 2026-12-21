@@ -35,9 +35,7 @@ public class GCmaBlock extends Block implements EntityBlock, IModeledObject {
     @Override public ResourceLocation getTextureLocation() { return texture; }
     @Nullable public ResourceLocation getAnimationFile() { return animModel; }
 
-    @Nullable @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new GCmaBlockEntity(eType.get(), pos, state);
-    }
+    @Nullable @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new GCmaBlockEntity(eType.get(), pos, state); }
     public BlockEntityType<?> getBlockEntityType() { return eType.get(); }
 
     @Nullable @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {

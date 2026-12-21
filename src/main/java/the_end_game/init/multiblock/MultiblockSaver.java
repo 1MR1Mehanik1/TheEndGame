@@ -20,8 +20,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.storage.LevelResource;
 import the_end_game.Main;
-import the_end_game.init.item.etericon.multiblock.Multiblock;
-import the_end_game.init.item.etericon.multiblock.MultiblockRegistry;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -50,9 +48,7 @@ public final class MultiblockSaver {
         int maxY = Math.max(first.getY(), second.getY());
         int maxZ = Math.max(first.getZ(), second.getZ());
         long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
-        if (volume <= 0 || volume > MAX_VOLUME) {
-            throw new IllegalArgumentException("Invalid volume: " + volume);
-        }
+        if (volume <= 0 || volume > MAX_VOLUME) { throw new IllegalArgumentException("Invalid volume: " + volume); }
 
         ServerLevel level = player.serverLevel();
         JsonObject root = new JsonObject();
@@ -115,9 +111,7 @@ public final class MultiblockSaver {
 
     private static void writePackMeta(Path worldPack) throws IOException {
         Path meta = worldPack.resolve("pack.mcmeta");
-        if (Files.exists(meta)) {
-            return;
-        }
+        if (Files.exists(meta)) { return; }
         JsonObject root = new JsonObject();
         JsonObject pack = new JsonObject();
         pack.addProperty("pack_format", PACK_FORMAT);
@@ -128,15 +122,11 @@ public final class MultiblockSaver {
 
     private static String stateString(BlockState state) {
         StringBuilder result = new StringBuilder(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
-        if (state.getProperties().isEmpty()) {
-            return result.toString();
-        }
+        if (state.getProperties().isEmpty()) { return result.toString(); }
         result.append('[');
         boolean first = true;
         for (Property<?> property : state.getProperties()) {
-            if (!first) {
-                result.append(',');
-            }
+            if (!first) { result.append(','); }
             first = false;
             result.append(property.getName()).append('=').append(propertyValue(state, property));
         }
@@ -152,24 +142,18 @@ public final class MultiblockSaver {
         collectUsed(source, used);
         collectUsed(world, used);
         int next = 1;
-        while (used.contains(next)) {
-            next++;
-        }
+        while (used.contains(next)) { next++; }
         return "selection_" + next;
     }
 
     private static void collectUsed(Path directory, Set<Integer> used) throws IOException {
-        if (!Files.isDirectory(directory)) {
-            return;
-        }
+        if (!Files.isDirectory(directory)) { return; }
         try (var stream = Files.list(directory)) {
             stream.forEach(path -> {
                 Matcher matcher = FILE_PATTERN.matcher(path.getFileName().toString());
                 if (matcher.matches()) {
-                    try {
-                        used.add(Integer.parseInt(matcher.group(1)));
-                    } catch (NumberFormatException ignored) {
-                    }
+                    try { used.add(Integer.parseInt(matcher.group(1))); }
+                    catch (NumberFormatException ignored) {}
                 }
             });
         }

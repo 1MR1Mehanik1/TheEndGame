@@ -1,6 +1,8 @@
 package the_end_game.init.block.table_theories;
 
+import gcapi_model_animation.api.IModelItemRenderProvider;
 import gcapi_model_animation.init.basic.GCmaBlock;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -31,18 +33,20 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import the_end_game.init.InitBlock;
 import the_end_game.init.InitItem;
 import the_end_game.init.block.table.Table;
 import the_end_game.init.block.table.TableEntity;
+import the_end_game.init.block.table.TableItemRenderer;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-public class TableTheories extends GCmaBlock implements SimpleWaterloggedBlock {
+public class TableTheories extends GCmaBlock implements SimpleWaterloggedBlock, IModelItemRenderProvider {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty EXTENSION = BooleanProperty.create("extension");
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
@@ -72,9 +76,11 @@ public class TableTheories extends GCmaBlock implements SimpleWaterloggedBlock {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(EXTENSION, false).setValue(WATERLOGGED, false));
     }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, EXTENSION, WATERLOGGED);
+    @Override public IClientItemExtensions getClientExtensions() {
+        return new IClientItemExtensions() { @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return TableTheoriesItemRenderer.INSTANCE; } };
     }
+
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, EXTENSION, WATERLOGGED); }
 
     @Override public FluidState getFluidState(BlockState state) { return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state); }
 

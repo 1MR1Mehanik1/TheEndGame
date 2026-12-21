@@ -17,7 +17,7 @@ import the_end_game.init.item.etericon.book.BookEntry;
 import the_end_game.init.item.etericon.book.BookManager;
 import the_end_game.init.item.etericon.book.UnlockCondition;
 import the_end_game.init.item.etericon.book.UnlockShape;
-import the_end_game.init.item.etericon.network.EtericonNetwork;
+import the_end_game.init.NetworkInit;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -174,7 +174,7 @@ public final class EtericonEditor {
 
     private static void apply(ServerPlayer player, BookCatalog catalog) {
         BookManager.set(catalog);
-        EtericonNetwork.broadcastCatalog();
+        NetworkInit.broadcastCatalog();
     }
 
     /** Узел можно править, только если он лежит файлом — иначе это контент из кода/датапака. */

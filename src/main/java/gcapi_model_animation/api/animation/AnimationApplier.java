@@ -1,19 +1,19 @@
 package gcapi_model_animation.api.animation;
 
-import gcapi_model_animation.api.geo.render.built.GeoBone;
-import gcapi_model_animation.api.geo.render.built.GeoModel;
+import gcapi_model_animation.api.gcma.render.built.GCmaBone;
+import gcapi_model_animation.api.gcma.render.built.GCmaModel;
 
 import java.util.List;
 
 public class AnimationApplier {
-    public static GeoModel applyAnimation(GeoModel model, AnimationData animData, float time) {
-        GeoModel animated = model.makeCopy();
+    public static GCmaModel applyAnimation(GCmaModel model, AnimationData animData, float time) {
+        GCmaModel animated = model.makeCopy();
         applyToBoneList(animated.topLevelBones, animData, time);
         return animated;
     }
 
-    private static void applyToBoneList(List<GeoBone> bones, AnimationData animData, float time) {
-        for (GeoBone bone : bones) {
+    private static void applyToBoneList(List<GCmaBone> bones, AnimationData animData, float time) {
+        for (GCmaBone bone : bones) {
             BoneAnimation boneAnim = animData.boneAnimations.get(bone.name);
             if (boneAnim != null) {
                 float[] pos = AnimationHelper.getValueAt(boneAnim.position, time);

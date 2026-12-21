@@ -9,6 +9,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import the_end_game.Main;
 import the_end_game.init.item.etericon.EtericonApi;
 import the_end_game.init.multiblock.MultiblockCommand;
 
@@ -47,7 +48,7 @@ public final class PlayerVariablesCommands {
 
     private static int show(CommandContext<CommandSourceStack> context, Variable variable, ServerPlayer player) {
         int value = variable.get(PlayerVariablesApi.get(player));
-        context.getSource().sendSuccess(() -> Component.translatable("commands.the_end_game.playervariables.show", variable.id, value), false);
+        context.getSource().sendSuccess(() -> Component.translatable("commands." + Main.MOD_ID + ".playervariables.show", variable.id, value), false);
         return value;
     }
 
@@ -57,7 +58,7 @@ public final class PlayerVariablesCommands {
         PlayerVariablesApi.mutate(player, variables -> variable.set(variables, operation.apply(variable.get(variables), amount)));
         if (variable == Variable.RESEARCH_POINT) { EtericonApi.sync(player); }
         int after = variable.get(PlayerVariablesApi.get(player));
-        context.getSource().sendSuccess(() -> Component.translatable("commands.the_end_game.playervariables.change", variable.id, before, after, player.getDisplayName()), true);
+        context.getSource().sendSuccess(() -> Component.translatable("commands." + Main.MOD_ID + ".playervariables.change", variable.id, before, after, player.getDisplayName()), true);
         return after;
     }
 

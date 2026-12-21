@@ -51,9 +51,7 @@ public class InitBlock {
         registerBlockItem(name, regBlockReturn);
         return regBlockReturn;
     }
-    private static <T extends Block> void registerBlockItem(String name, DeferredBlock<T> block) {
-        InitItem.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
-    }
+    private static <T extends Block> void registerBlockItem(String name, DeferredBlock<T> block) { InitItem.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties())); }
     public static Iterable<Block> getBlocks() { return BLOCKS.getEntries().stream().map(Holder::value).toList(); }
     public static void register(IEventBus e) {
         BLOCKS.register(e);

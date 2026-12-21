@@ -4,7 +4,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
-import the_end_game.init.item.etericon.network.EtericonNetwork;
+import the_end_game.init.NetworkInit;
 
 public final class EtericonReloadListener extends SimplePreparableReloadListener<BookCatalog> {
     private final HolderLookup.Provider provider;
@@ -17,6 +17,6 @@ public final class EtericonReloadListener extends SimplePreparableReloadListener
 
     @Override protected void apply(BookCatalog catalog, ResourceManager resourceManager, ProfilerFiller profiler) {
         BookManager.set(catalog);
-        EtericonNetwork.broadcastCatalog();
+        NetworkInit.broadcastCatalog();
     }
 }

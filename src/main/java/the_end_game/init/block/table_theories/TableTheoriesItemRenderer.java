@@ -2,7 +2,7 @@ package the_end_game.init.block.table_theories;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import gcapi_model_animation.api.ModelBinder;
-import gcapi_model_animation.api.geo.render.built.GeoModel;
+import gcapi_model_animation.api.gcma.render.built.GCmaModel;
 import gcapi_model_animation.api.loader.ResourceCache;
 import gcapi_model_animation.api.render.GeometryRenderer;
 import net.minecraft.client.Minecraft;
@@ -23,11 +23,11 @@ public class TableTheoriesItemRenderer extends BlockEntityWithoutLevelRenderer {
         ResourceLocation key = BuiltInRegistries.BLOCK.getKey(block);
         ResourceLocation modelLocation = ModelBinder.getModel(key);
         if (modelLocation == null) return;
-        GeoModel model = ResourceCache.getGeometry(modelLocation);
+        GCmaModel model = ResourceCache.getGeometry(modelLocation);
         ResourceLocation texture = ModelBinder.getTexture(key);
         if (model == null || texture == null) return;
 
-        GeoModel copy = model.makeCopy();
+        GCmaModel copy = model.makeCopy();
         copy.getBone("inkwell").ifPresent(bone -> {
             bone.isHidden = true;
             bone.hideChildBonesToo = true;

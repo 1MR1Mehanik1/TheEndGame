@@ -43,9 +43,9 @@ public class ModelDisplay {
         Map<String, Transform> map = new HashMap<>();
         for (Map.Entry<String, JsonElement> entry : displayObj.entrySet()) {
             JsonObject obj = entry.getValue().getAsJsonObject();
-            float[] rotation    = readFloatArray(obj, "rotation", 3);
+            float[] rotation = readFloatArray(obj, "rotation", 3);
             float[] translation = readFloatArray(obj, "translation", 3);
-            float[] scale       = readFloatArray(obj, "scale", 3);
+            float[] scale = readFloatArray(obj, "scale", 3);
             if (rotation != null || translation != null || scale != null) {
                 map.put(entry.getKey(), new Transform(rotation, translation, scale));
             }

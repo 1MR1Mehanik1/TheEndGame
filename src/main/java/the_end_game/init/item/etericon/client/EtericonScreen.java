@@ -1,6 +1,5 @@
 package the_end_game.init.item.etericon.client;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -38,11 +37,11 @@ import the_end_game.init.item.etericon.client.scene.book.BookScene;
 import the_end_game.init.item.etericon.client.scene.book.EntityPreview;
 import the_end_game.init.item.etericon.client.editor.EditorMenu;
 import the_end_game.init.item.etericon.client.scene.map.MapScene;
+import the_end_game.init.multiblock.Multiblock;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -622,7 +621,7 @@ public final class EtericonScreen extends Screen {
             drawScaledText(graphics, Component.translatable("gui.the_end_game.etericon.multiblock.invalid"), x, y, 0.55F, 0xFF8A2A2A, false);
             return 10;
         }
-        the_end_game.init.item.etericon.multiblock.Multiblock multiblock = state.multiblock;
+        Multiblock multiblock = state.multiblock;
         int displayWidth = multiblock.getRotatedWidth(state.rotation);
         int displayDepth = multiblock.getRotatedDepth(state.rotation);
         int cell = Math.max(4, Math.min(10, (availableWidth - 2) / Math.max(1, Math.max(displayWidth, displayDepth))));
@@ -696,12 +695,12 @@ public final class EtericonScreen extends Screen {
     }
 
     private static final class MultiblockPreviewState {
-        private final the_end_game.init.item.etericon.multiblock.Multiblock multiblock;
+        private final Multiblock multiblock;
         private int layer;
         private Rotation rotation = Rotation.NONE;
         private boolean mirrored;
 
-        private MultiblockPreviewState(the_end_game.init.item.etericon.multiblock.Multiblock multiblock) {
+        private MultiblockPreviewState(Multiblock multiblock) {
             this.multiblock = multiblock;
         }
     }

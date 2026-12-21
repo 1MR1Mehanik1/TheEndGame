@@ -1,6 +1,7 @@
 {
   "creative_tab.the_end_game": "The End Game",
 
+  "======================[COMMENT]======================": "======================[Items]======================",
   "item.the_end_game.etericon_wet": "Поврежденная мокрая книга",
   "item.the_end_game.etericon": "Этерикон",
   "item.the_end_game.etericon.info": "§7Большая часть надписей не разборчива...",
@@ -9,16 +10,19 @@
   "item.the_end_game.inkwell.ink": "Чернила: %s / %s",
   "item.the_end_game.writing_feather": "Письменное перо",
   "item.the_end_game.research_ready": "Готовое исследование",
-
   "item.the_end_game.page_theory": "Неизвестная Теория",
   "item.the_end_game.page_theory.id": "Исследование: %s",
   "item.the_end_game.page_theory.completed": "Изучена",
-  "theory.the_end_game.test_block": "Теория Пробного блока",
-
   "item.the_end_game.amulet_thread": "Амулетная нить",
   "item.the_end_game.primal_witch_amulet": "Примитивный ведьминский амулет",
+  "======================[COMMENT]======================": "============[Theory]============",
+  "theory.the_end_game.test_block": "Теория Пробного блока",
 
+  "======================[COMMENT]======================": "============[EtericonResearch]============",
+  "etericon.teg.chapter.primary_research": "Первичные исследования",
+  "etericon.teg.chapter.primary_research.subtitle": "§oЗнания начинают проступать...",
 
+  "======================[COMMENT]======================": "======================[Blocks]======================",
   "block.the_end_game.table": "Стол",
   "block.the_end_game.table_theories": "Стол теорий",
 
@@ -166,13 +170,13 @@
   "commands.the_end_game.playervariables.change": "%s: %s → %s (%s)",
 
 
-  "etericon.teg.chapter.primary_research": "Первичные исследования",
-  "etericon.teg.chapter.primary_research.subtitle": "§oЗнания начинают проступать...",
-
-
   "entity.the_end_game.witch_trader": "Ведьма-торговка",
   "message.the_end_game.witch.refused": "Ведьма отказывается торговать",
   "message.the_end_game.witch.hostile": "Ведьма больше не будет с тобой торговать",
+  "message.the_end_game.witch.armed": "Ведьма не станет торговать с вооружённым игроком",
+  "message.the_end_game.witch.empty": "Ведьме сейчас нечего предложить",
+  "message.the_end_game.villager.refused": "Житель отказывается с тобой торговать",
+
   "gui.the_end_game.witch_order.accept": "Принять",
   "gui.the_end_game.witch_order.decline": "Отклонить",
   "gui.the_end_game.witch_order.placeholder": "Заказ #%s",
@@ -203,10 +207,12 @@
   "gui.the_end_game.witch_trade.tab.orders.current": "Заказы",
   "gui.the_end_game.witch_trade.tab.trade.open": "Перейти к торговле",
   "gui.the_end_game.witch_trade.tab.trade.current": "Торговля",
+
   "commands.the_end_game.multiblock.placed": "Мультиблок %s размещён (%s блоков)",
   "commands.the_end_game.multiblock.unknown": "Неизвестный мультиблок: %s",
   "commands.the_end_game.multiblock.no_target": "Посмотрите на блок в пределах 10 блоков",
   "commands.the_end_game.multiblock.invalid_rotation": "Неизвестный поворот: %s",
+
   "gui.the_end_game.etericon.editor.mode": "режим редактора",
   "gui.the_end_game.etericon.editor.menu.place_hint": "ЛКМ — поставить изучение, ПКМ — отменить",
   "gui.the_end_game.etericon.editor.field.id_hint": "например new_branch",

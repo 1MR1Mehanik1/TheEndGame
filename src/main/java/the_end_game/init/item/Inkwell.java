@@ -10,6 +10,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import the_end_game.Main;
 import the_end_game.init.InitItem;
 
 import java.util.List;
@@ -54,6 +55,6 @@ public class Inkwell extends Item {
     @Override public int getBarColor(ItemStack stack) { return 0x7B93E3; }
 
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.the_end_game.inkwell.ink", getInk(stack), getMaxInk(stack)).withStyle(ChatFormatting.BLUE));
+        tooltip.add(Component.translatable("item." + Main.MOD_ID + ".inkwell.ink", getInk(stack), getMaxInk(stack)).withStyle(ChatFormatting.BLUE));
     }
 }

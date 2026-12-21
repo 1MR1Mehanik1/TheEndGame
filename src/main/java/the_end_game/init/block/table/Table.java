@@ -1,6 +1,8 @@
 package the_end_game.init.block.table;
 
+import gcapi_model_animation.api.IModelItemRenderProvider;
 import gcapi_model_animation.init.basic.GCmaBlock;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -37,8 +39,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import the_end_game.Main;
 import the_end_game.init.InitBlock;
 import the_end_game.init.InitItem;
 import the_end_game.init.block.table_theories.TableTheories;
@@ -48,7 +54,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-public class Table extends GCmaBlock implements SimpleWaterloggedBlock {
+@EventBusSubscriber(modid = Main.MOD_ID)
+public class Table extends GCmaBlock implements SimpleWaterloggedBlock, IModelItemRenderProvider {
     public static final IntegerProperty ROTATION = IntegerProperty.create("rotation", 0, 7);
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
@@ -80,6 +87,10 @@ public class Table extends GCmaBlock implements SimpleWaterloggedBlock {
     public Table(Properties properties, Supplier<? extends BlockEntityType<?>> type, ResourceLocation model, ResourceLocation texture) {
         super(properties, type, model, texture);
         this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, Boolean.valueOf(false)));
+    }
+
+    @Override public IClientItemExtensions getClientExtensions() {
+        return new IClientItemExtensions() { @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return TableItemRenderer.INSTANCE; } };
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -115,7 +126,7 @@ public class Table extends GCmaBlock implements SimpleWaterloggedBlock {
 
     private static boolean isTable(BlockGetter level, BlockPos pos) { return level.getBlockState(pos).getBlock() instanceof Table; }
 
-    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
+    @SubscribeEvent public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
         if (e.getUseBlock() == TriState.DEFAULT && e.getLevel().getBlockState(e.getPos()).getBlock() instanceof Table) { e.setUseBlock(TriState.TRUE); }
     }
 
@@ -197,7 +208,6 @@ public class Table extends GCmaBlock implements SimpleWaterloggedBlock {
         BlockPos extensionPos = adjacentTable(level, pos);
         return extensionPos != null && (hasRequired(level, pos) || hasRequired(level, extensionPos));
     }
-
     private static boolean transform(Level level, BlockPos pos, Player player) {
         BlockPos adjacentPos = adjacentTable(level, pos);
         if (adjacentPos == null) return false;
@@ -227,9 +237,7 @@ public class Table extends GCmaBlock implements SimpleWaterloggedBlock {
                 } else if (stack.is(InitItem.WRITING_FEATHER.get())) {
                     if (feather.isEmpty()) feather = stack.copyWithCount(1);
                     else extras.add(stack.copy());
-                } else {
-                    extras.add(stack.copy());
-                }
+                } else { extras.add(stack.copy()); }
             }
         }
 
@@ -273,15 +281,8 @@ public class Table extends GCmaBlock implements SimpleWaterloggedBlock {
         dropAll(level, masterPos, extras);
         return true;
     }
-
-    private static List<ItemStack> drops(Level level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof TableEntity table ? table.getDrops() : List.of();
-    }
-
-    private static boolean hasRequired(Level level, BlockPos pos) {
-        return hasRequired(drops(level, pos));
-    }
-
+    private static List<ItemStack> drops(Level level, BlockPos pos) { return level.getBlockEntity(pos) instanceof TableEntity table ? table.getDrops() : List.of(); }
+    private static boolean hasRequired(Level level, BlockPos pos) { return hasRequired(drops(level, pos)); }
     private static boolean hasRequired(List<ItemStack> stacks) {
         int paper = 0;
         boolean inkwell = false;
@@ -293,7 +294,6 @@ public class Table extends GCmaBlock implements SimpleWaterloggedBlock {
         }
         return paper > 0 && inkwell && feather;
     }
-
     private static BlockPos chooseMaster(BlockPos clicked, BlockPos adjacent, Direction desired, boolean clickedHasRequired) {
         Direction clickedFacing = facingFor(directionTo(clicked, adjacent));
         Direction adjacentFacing = facingFor(directionTo(adjacent, clicked));
@@ -302,11 +302,7 @@ public class Table extends GCmaBlock implements SimpleWaterloggedBlock {
         if (clickedScore == adjacentScore) return clickedHasRequired ? clicked : adjacent;
         return clickedScore > adjacentScore ? clicked : adjacent;
     }
-
-    private static int facingScore(Direction facing, Direction desired) {
-        return facing.getStepX() * desired.getStepX() + facing.getStepZ() * desired.getStepZ();
-    }
-
+    private static int facingScore(Direction facing, Direction desired) { return facing.getStepX() * desired.getStepX() + facing.getStepZ() * desired.getStepZ(); }
     private static BlockPos adjacentTable(Level level, BlockPos pos) {
         for (Direction direction : new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) {
             BlockPos adjacent = pos.relative(direction);
@@ -314,14 +310,10 @@ public class Table extends GCmaBlock implements SimpleWaterloggedBlock {
         }
         return null;
     }
-
     private static Direction directionTo(BlockPos from, BlockPos to) {
-        for (Direction direction : Direction.values()) {
-            if (from.relative(direction).equals(to)) return direction;
-        }
+        for (Direction direction : Direction.values()) { if (from.relative(direction).equals(to)) return direction; }
         return null;
     }
-
     private static Direction facingFor(Direction extensionDir) {
         return switch (extensionDir) {
             case NORTH -> Direction.EAST;
@@ -331,13 +323,7 @@ public class Table extends GCmaBlock implements SimpleWaterloggedBlock {
             default -> Direction.NORTH;
         };
     }
-
-    private static void dropAll(Level level, BlockPos pos, List<ItemStack> stacks) {
-        for (ItemStack stack : stacks) {
-            if (!stack.isEmpty()) Block.popResource(level, pos, stack.copy());
-        }
-    }
-
+    private static void dropAll(Level level, BlockPos pos, List<ItemStack> stacks) { for (ItemStack stack : stacks) { if (!stack.isEmpty()) Block.popResource(level, pos, stack.copy()); } }
     private static boolean take(Level level, BlockPos pos, Player player, int entry, int amount) {
         if (!(level.getBlockEntity(pos) instanceof TableEntity table)) return false;
         if (entry < 0 || entry >= table.getEntryCount()) return false;
@@ -348,14 +334,12 @@ public class Table extends GCmaBlock implements SimpleWaterloggedBlock {
         level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.5F, 1.0F);
         return true;
     }
-
     private static Direction placementSide(Player player, BlockPos pos) {
         double dx = player.getX() - (pos.getX() + 0.5D);
         double dz = player.getZ() - (pos.getZ() + 0.5D);
         if (Math.abs(dx) < 0.001D && Math.abs(dz) < 0.001D) return player.getDirection().getOpposite();
         return Direction.getNearest(dx, 0.0D, dz);
     }
-
     private static void giveOrDrop(Player player, ItemStack stack) { if (!player.getInventory().add(stack)) player.drop(stack, false); }
 
     @Override public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {

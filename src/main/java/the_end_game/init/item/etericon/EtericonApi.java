@@ -21,7 +21,7 @@ import the_end_game.init.item.etericon.book.EntryVisibility;
 import the_end_game.init.player_variable.PlayerVariablesApi;
 import the_end_game.init.item.etericon.book.UnlockCondition;
 import the_end_game.init.item.etericon.book.UnlockShape;
-import the_end_game.init.item.etericon.network.EtericonNetwork;
+import the_end_game.init.NetworkInit;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -67,8 +67,8 @@ public final class EtericonApi {
     public static void addKill(ServerPlayer player, ResourceLocation entity, int count) { mutate(player, progress -> progress.addKill(entity, count)); }
     public static void addKill(ServerPlayer player, EntityType<?> entity, int count) { addKill(player, BuiltInRegistries.ENTITY_TYPE.getKey(entity), count); }
 
-    public static void openBook(ServerPlayer player) { EtericonNetwork.open(player); }
-    public static void sync(ServerPlayer player) { EtericonNetwork.sync(player); }
+    public static void openBook(ServerPlayer player) { NetworkInit.open(player); }
+    public static void sync(ServerPlayer player) { NetworkInit.sync(player); }
 
     public static void mutate(ServerPlayer player, Consumer<BookProgress> action) {
         BookProgress progress = player.getData(InitPlayerVariables.ETERICON_PROGRESS);
@@ -77,7 +77,7 @@ public final class EtericonApi {
         BookCatalog catalog = BookManager.getOrJavaOnly();
         progress.recalculate(catalog);
         player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
-        EtericonNetwork.sync(player);
+        NetworkInit.sync(player);
         List<ResourceLocation> notices = new ArrayList<>();
         for (BookEntry entry : catalog.entries().values()) {
             if (progress.stateOf(entry) == EntryState.AVAILABLE
@@ -86,7 +86,7 @@ public final class EtericonApi {
                 notices.add(entry.id());
             }
         }
-        EtericonNetwork.notifyAvailable(player, notices);
+        NetworkInit.notifyAvailable(player, notices);
     }
 
     public static void setState(ServerPlayer player, ResourceLocation entry, EntryState state) {
@@ -94,7 +94,7 @@ public final class EtericonApi {
         progress.setState(entry, state);
         progress.recalculate(BookManager.getOrJavaOnly());
         player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
-        EtericonNetwork.sync(player);
+        NetworkInit.sync(player);
     }
 
     public static void setStates(ServerPlayer player, Collection<ResourceLocation> entries, EntryState state) {
@@ -102,7 +102,7 @@ public final class EtericonApi {
         for (ResourceLocation entry : entries) { progress.setState(entry, state); }
         progress.recalculate(BookManager.getOrJavaOnly());
         player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
-        EtericonNetwork.sync(player);
+        NetworkInit.sync(player);
     }
 
     public static final class ChapterBuilder {

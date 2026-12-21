@@ -22,9 +22,6 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import org.slf4j.Logger;
-import the_end_game.init.item.etericon.multiblock.Matcher;
-import the_end_game.init.item.etericon.multiblock.Multiblock;
-import the_end_game.init.item.etericon.multiblock.MultiblockRegistry;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -46,11 +43,8 @@ public final class MultiblockReloadListener extends SimpleJsonResourceReloadList
     protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager resourceManager, ProfilerFiller profiler) {
         MultiblockRegistry.clear();
         objects.forEach((id, element) -> {
-            try {
-                MultiblockRegistry.register(parse(id, element));
-            } catch (RuntimeException exception) {
-                LOGGER.error("Failed to load multiblock {}", id, exception);
-            }
+            try { MultiblockRegistry.register(parse(id, element)); }
+            catch (RuntimeException exception) { LOGGER.error("Failed to load multiblock {}", id, exception); }
         });
         LOGGER.info("Loaded {} multiblocks", MultiblockRegistry.all().size());
     }
@@ -85,9 +79,7 @@ public final class MultiblockReloadListener extends SimpleJsonResourceReloadList
         for (JsonElement layerElement : pattern) {
             JsonArray rows = GsonHelper.convertToJsonArray(layerElement, "layer");
             List<String> layer = new ArrayList<>();
-            for (JsonElement row : rows) {
-                layer.add(GsonHelper.convertToString(row, "row"));
-            }
+            for (JsonElement row : rows) { layer.add(GsonHelper.convertToString(row, "row")); }
             layers.add(layer);
         }
         Map<Character, Matcher> palette = new LinkedHashMap<>();
@@ -95,12 +87,8 @@ public final class MultiblockReloadListener extends SimpleJsonResourceReloadList
         JsonObject paletteObject = GsonHelper.getAsJsonObject(root, "palette");
         paletteObject.entrySet().forEach(entry -> {
             String key = entry.getKey();
-            if (key.length() != 1) {
-                throw new IllegalArgumentException("Palette key must be one character: " + key);
-            }
-            if (key.charAt(0) != '-') {
-                palette.put(key.charAt(0), Matcher.state(parseState(GsonHelper.convertToString(entry.getValue(), key))));
-            }
+            if (key.length() != 1) { throw new IllegalArgumentException("Palette key must be one character: " + key); }
+            if (key.charAt(0) != '-') { palette.put(key.charAt(0), Matcher.state(parseState(GsonHelper.convertToString(entry.getValue(), key)))); }
         });
         return new Multiblock(id, layers, palette);
     }
@@ -110,24 +98,16 @@ public final class MultiblockReloadListener extends SimpleJsonResourceReloadList
         int bracket = value.indexOf('[');
         ResourceLocation id = ResourceLocation.parse(bracket < 0 ? value : value.substring(0, bracket));
         Block block = BuiltInRegistries.BLOCK.get(id);
-        if (block == Blocks.AIR && !id.equals(ResourceLocation.withDefaultNamespace("air"))) {
-            throw new IllegalArgumentException("Unknown block: " + id);
-        }
+        if (block == Blocks.AIR && !id.equals(ResourceLocation.withDefaultNamespace("air"))) { throw new IllegalArgumentException("Unknown block: " + id); }
         BlockState state = block.defaultBlockState();
-        if (bracket < 0) {
-            return state;
-        }
+        if (bracket < 0) { return state; }
         int end = value.endsWith("]") ? value.length() - 1 : value.length();
         String properties = value.substring(bracket + 1, end);
         for (String part : properties.split(",")) {
             String[] pair = part.split("=", 2);
-            if (pair.length != 2) {
-                throw new IllegalArgumentException("Invalid block state: " + raw);
-            }
+            if (pair.length != 2) { throw new IllegalArgumentException("Invalid block state: " + raw); }
             Property<?> property = block.getStateDefinition().getProperty(pair[0].trim());
-            if (property == null) {
-                throw new IllegalArgumentException("Unknown property " + pair[0] + " for " + id);
-            }
+            if (property == null) { throw new IllegalArgumentException("Unknown property " + pair[0] + " for " + id); }
             state = setProperty(state, property, pair[1].trim());
         }
         return state;
@@ -137,9 +117,7 @@ public final class MultiblockReloadListener extends SimpleJsonResourceReloadList
     private static BlockState setProperty(BlockState state, Property<?> property, String value) {
         Property rawProperty = property;
         var parsed = rawProperty.getValue(value);
-        if (parsed.isEmpty()) {
-            throw new IllegalArgumentException("Invalid property value: " + value);
-        }
+        if (parsed.isEmpty()) { throw new IllegalArgumentException("Invalid property value: " + value); }
         return state.setValue(rawProperty, (Comparable) parsed.get());
     }
 }

@@ -3,9 +3,9 @@ package the_end_game.init.block.table;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import gcapi_model_animation.api.geo.render.built.GeoBone;
-import gcapi_model_animation.api.geo.render.built.GeoModel;
-import gcapi_model_animation.api.render.GeoBlockRenderer;
+import gcapi_model_animation.api.gcma.render.built.GCmaBone;
+import gcapi_model_animation.api.gcma.render.built.GCmaModel;
+import gcapi_model_animation.api.render.GCmaBlockRenderer;
 import gcapi_model_animation.api.render.GeometryRenderer;
 import gcapi_model_animation.init.basic.GCmaBlockEntity;
 import net.minecraft.client.Minecraft;
@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.item.BlockItem;
@@ -34,14 +35,14 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-public class TableRenderer extends GeoBlockRenderer {
+public class TableRenderer extends GCmaBlockRenderer {
     private static final Map<BakedModel, Float> MODEL_MIN_Y = new IdentityHashMap<>();
-    @Nullable private GeoBone clothBone;
+    @Nullable private GCmaBone clothBone;
 
     public TableRenderer(BlockEntityRendererProvider.Context context) { super(context); }
 
-    @Override protected void preRender(GeoModel model, GCmaBlockEntity blockEntity, float partialTick, PoseStack poseStack) {
-        GeoBone cloth = model.getBone("Cloth").orElse(null);
+    @Override protected void preRender(GCmaModel model, BlockEntity blockEntity, float partialTick, PoseStack poseStack) {
+        GCmaBone cloth = model.getBone("Cloth").orElse(null);
         if (cloth != null) {
             cloth.isHidden = true;
             cloth.hideChildBonesToo = true;
@@ -50,7 +51,7 @@ public class TableRenderer extends GeoBlockRenderer {
         if (blockEntity instanceof TableEntity table) applyConnections(model, table);
     }
 
-    @Override public void render(GCmaBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
+    @Override public void render(BlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
         this.clothBone = null;
         super.render(blockEntity, partialTick, poseStack, buffer, packedLight, packedOverlay);
 
@@ -122,7 +123,7 @@ public class TableRenderer extends GeoBlockRenderer {
         }
     }
 
-    private static void applyConnections(GeoModel model, TableEntity table) {
+    private static void applyConnections(GCmaModel model, TableEntity table) {
         Level level = table.getLevel();
         if (level == null) return;
         BlockPos pos = table.getBlockPos();
@@ -140,11 +141,11 @@ public class TableRenderer extends GeoBlockRenderer {
         setHidden(model, "n_cloth", north);
         setHidden(model, "s_cloth", south);
 
-        GeoBone top = model.getBone("up_cloth").orElse(null);
-        GeoBone eCloth = model.getBone("e_cloth").orElse(null);
-        GeoBone wCloth = model.getBone("w_cloth").orElse(null);
-        GeoBone nCloth = model.getBone("n_cloth").orElse(null);
-        GeoBone sCloth = model.getBone("s_cloth").orElse(null);
+        GCmaBone top = model.getBone("up_cloth").orElse(null);
+        GCmaBone eCloth = model.getBone("e_cloth").orElse(null);
+        GCmaBone wCloth = model.getBone("w_cloth").orElse(null);
+        GCmaBone nCloth = model.getBone("n_cloth").orElse(null);
+        GCmaBone sCloth = model.getBone("s_cloth").orElse(null);
         if (top == null || eCloth == null || wCloth == null || nCloth == null || sCloth == null) return;
 
         boolean xConnected = east || west;
@@ -153,7 +154,7 @@ public class TableRenderer extends GeoBlockRenderer {
         float zScale = zConnected ? 16.0F / 16.2F : 1.0F;
         float yOffset = 0.01F;
 
-        for (GeoBone bone : new GeoBone[]{top, eCloth, wCloth, nCloth, sCloth}) {
+        for (GCmaBone bone : new GCmaBone[]{top, eCloth, wCloth, nCloth, sCloth}) {
             bone.setScaleX(xScale);
             bone.setScaleZ(zScale);
         }
@@ -169,7 +170,7 @@ public class TableRenderer extends GeoBlockRenderer {
         sCloth.setPositionY(zConnected ? yOffset : 0.0F);
     }
 
-    private static void setHidden(GeoModel model, String name, boolean hidden) { model.getBone(name).ifPresent(bone -> bone.isHidden = hidden); }
+    private static void setHidden(GCmaModel model, String name, boolean hidden) { model.getBone(name).ifPresent(bone -> bone.isHidden = hidden); }
 
     private static boolean shouldLie(TableEntity table, int index, ItemStack stack, @Nullable BakedModel model) {
         if (table.isEntryBed(index)) return false;

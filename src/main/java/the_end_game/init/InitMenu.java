@@ -7,7 +7,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import the_end_game.Main;
-import the_end_game.handler.witch_trade.WitchMerchantMenu;
+import the_end_game.handler.witch_secret.WitchMerchantMenu;
 import the_end_game.init.block.table_theories.gui.TableTheoriesMenu;
 
 public class InitMenu {

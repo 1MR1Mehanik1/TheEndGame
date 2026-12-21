@@ -1,6 +1,5 @@
 package the_end_game.init.block.table;
 
-import gcapi_model_animation.init.basic.GCmaBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -17,6 +16,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -25,11 +25,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class TableEntity extends GCmaBlockEntity {
+public class TableEntity extends BlockEntity {
     public static final int SLOTS = 6;
-    public static final float[] POS_ITEM_X = {-0.28F, 0.0F, 0.28F, -0.28F, 0.0F, 0.28F};
-    public static final float[] POS_ITEM_Z = {-0.2F, -0.2F, -0.2F, 0.2F, 0.2F, 0.2F};
-    public static final double HIT_RADIUS_SQ = 0.0225D;
 
     private static final int KIND_NORMAL = 0;
     private static final int KIND_TOOL = 1;
@@ -67,7 +64,6 @@ public class TableEntity extends GCmaBlockEntity {
         sync();
         return old;
     }
-
     public ItemStack removeCloth() {
         if (this.clothColor == null) return ItemStack.EMPTY;
         ItemStack old = new ItemStack(carpetItem(this.clothColor));
@@ -85,7 +81,6 @@ public class TableEntity extends GCmaBlockEntity {
         if (kind == KIND_ARMOR) return placeArmor(stack, amount, consume, side, viewYaw);
         return placeNormal(stack, amount, consume, side, viewYaw);
     }
-
     public List<ItemStack> takeEntry(int index, int amount) {
         if (index < 0 || index >= this.entries.size()) return List.of();
         Entry entry = this.entries.get(index);
@@ -106,7 +101,6 @@ public class TableEntity extends GCmaBlockEntity {
         sync();
         return result;
     }
-
     public int findItemAt(BlockHitResult hit) {
         if (hit.getDirection() != Direction.UP || this.entries.isEmpty()) return -1;
         double x = hit.getLocation().x - this.worldPosition.getX();
@@ -125,7 +119,6 @@ public class TableEntity extends GCmaBlockEntity {
         }
         return best;
     }
-
     public List<ItemStack> getDrops() {
         List<ItemStack> drops = new ArrayList<>();
         if (this.clothColor != null) drops.add(new ItemStack(carpetItem(this.clothColor)));
@@ -148,7 +141,6 @@ public class TableEntity extends GCmaBlockEntity {
         sync();
         return true;
     }
-
     private boolean placeShields(ItemStack stack, int amount, boolean consume, float viewYaw) {
         int wanted = Math.min(amount, stack.getCount());
         int canPlace = Math.min(wanted, freeSlots() / 3);
@@ -161,20 +153,16 @@ public class TableEntity extends GCmaBlockEntity {
         sync();
         return true;
     }
-
     private boolean placeTools(ItemStack stack, int amount, boolean consume, Direction side, float viewYaw) {
         int wanted = Math.min(amount, stack.getCount());
         int canPlace = Math.min(wanted, freeSlots() / 2);
         if (canPlace <= 0) return false;
         float yaw = 180.0F - snapYaw(viewYaw);
-        for (int i = 0; i < canPlace; i++) {
-            this.entries.add(new Entry(stack.copyWithCount(1), 1, 2, true, yaw, KIND_TOOL));
-        }
+        for (int i = 0; i < canPlace; i++) { this.entries.add(new Entry(stack.copyWithCount(1), 1, 2, true, yaw, KIND_TOOL)); }
         if (consume) stack.shrink(canPlace);
         sync();
         return true;
     }
-
     private boolean placeArmor(ItemStack stack, int amount, boolean consume, Direction side, float viewYaw) {
         if (amount <= 0 || freeSlots() < 4) return false;
         this.entries.add(new Entry(stack.copyWithCount(1), 1, 4, true, 180.0F - snapYaw(viewYaw), KIND_ARMOR));
@@ -182,7 +170,6 @@ public class TableEntity extends GCmaBlockEntity {
         sync();
         return true;
     }
-
     private boolean placeNormal(ItemStack stack, int amount, boolean consume, Direction side, float viewYaw) {
         int max = stack.getMaxStackSize();
         int requested = Math.min(amount, stack.getCount());
@@ -220,7 +207,6 @@ public class TableEntity extends GCmaBlockEntity {
         }
         return -1;
     }
-
     private int freeSlots() {
         int used = 0;
         for (Entry entry : this.entries) used += entry.slots;
@@ -228,7 +214,6 @@ public class TableEntity extends GCmaBlockEntity {
     }
 
     private static int ceilDiv(int value, int divisor) { return (value + divisor - 1) / divisor; }
-
     private static List<ItemStack> split(ItemStack prototype, int amount) {
         List<ItemStack> result = new ArrayList<>();
         int max = prototype.getMaxStackSize();
@@ -241,7 +226,6 @@ public class TableEntity extends GCmaBlockEntity {
         }
         return result;
     }
-
     private static int kindOf(ItemStack stack) {
         if (stack.getItem() instanceof ShieldItem) return KIND_SHIELD;
         if (stack.getItem() instanceof BedItem) return KIND_BED;
@@ -249,12 +233,10 @@ public class TableEntity extends GCmaBlockEntity {
         if (isToolOrWeapon(stack)) return KIND_TOOL;
         return KIND_NORMAL;
     }
-
     private static boolean isArmor(ItemStack stack) {
         return stack.is(ItemTags.HEAD_ARMOR) || stack.is(ItemTags.CHEST_ARMOR) || stack.is(ItemTags.LEG_ARMOR) || stack.is(ItemTags.FOOT_ARMOR)
                 || stack.is(Items.ELYTRA) || stack.getItem() instanceof ArmorItem || stack.getItem() instanceof ElytraItem;
     }
-
     private static boolean isToolOrWeapon(ItemStack stack) {
         return stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.HOES)
                 || stack.is(ItemTags.BOW_ENCHANTABLE) || stack.is(ItemTags.CROSSBOW_ENCHANTABLE) || stack.is(ItemTags.TRIDENT_ENCHANTABLE)
@@ -268,7 +250,6 @@ public class TableEntity extends GCmaBlockEntity {
     }
 
     private static float yawForSide(Direction side) { return (float) Math.toDegrees(Math.atan2(side.getStepX(), side.getStepZ())); }
-
     private static float snapYaw(float yaw) {
         float snapped = Math.round(yaw / 45.0F) * 45.0F;
         snapped = ((snapped % 360.0F) + 360.0F) % 360.0F;
@@ -297,7 +278,6 @@ public class TableEntity extends GCmaBlockEntity {
         }
         return (index % 3 - 1) * 0.3F;
     }
-
     private float visualOffsetZ(int index) {
         int count = this.entries.size();
         if (count <= 2) return 0.0F;
@@ -320,24 +300,16 @@ public class TableEntity extends GCmaBlockEntity {
     }
 
     private boolean hasTyped() {
-        for (Entry entry : this.entries) {
-            if (entry.kind != KIND_NORMAL) return true;
-        }
+        for (Entry entry : this.entries) { if (entry.kind != KIND_NORMAL) return true; }
         return false;
     }
-
     private boolean allTridents() {
         if (this.entries.size() != 3) return false;
-        for (Entry entry : this.entries) {
-            if (!(entry.stack.getItem() instanceof TridentItem)) return false;
-        }
+        for (Entry entry : this.entries) { if (!(entry.stack.getItem() instanceof TridentItem)) return false; }
         return true;
     }
-
     private int typedIndex() {
-        for (int i = 0; i < this.entries.size(); i++) {
-            if (this.entries.get(i).kind != KIND_NORMAL) return i;
-        }
+        for (int i = 0; i < this.entries.size(); i++) { if (this.entries.get(i).kind != KIND_NORMAL) return i; }
         return -1;
     }
 
@@ -345,7 +317,6 @@ public class TableEntity extends GCmaBlockEntity {
         float radians = (float) Math.toRadians(getLayoutYaw());
         return x * (float) Math.cos(radians) + z * (float) Math.sin(radians);
     }
-
     private float rotatedZ(float x, float z) {
         float radians = (float) Math.toRadians(getLayoutYaw());
         return -x * (float) Math.sin(radians) + z * (float) Math.cos(radians);
@@ -357,7 +328,6 @@ public class TableEntity extends GCmaBlockEntity {
         setChanged();
         if (this.level != null && !this.level.isClientSide) this.level.sendBlockUpdated(this.worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
     }
-
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("Cloth", this.clothColor == null ? -1 : this.clothColor.getId());
@@ -373,18 +343,14 @@ public class TableEntity extends GCmaBlockEntity {
         }
         tag.put("Entries", list);
     }
-
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         int cloth = tag.getInt("Cloth");
         this.clothColor = tag.contains("Cloth") && cloth >= 0 && cloth < 16 ? DyeColor.byId(cloth) : null;
         this.layoutYaw = tag.getFloat("LayoutYaw");
         this.entries.clear();
-        if (tag.contains("Entries", Tag.TAG_LIST)) {
-            loadEntries(tag.getList("Entries", Tag.TAG_COMPOUND), registries);
-        } else if (tag.contains("Items", Tag.TAG_LIST)) {
-            loadLegacyItems(tag, registries);
-        }
+        if (tag.contains("Entries", Tag.TAG_LIST)) { loadEntries(tag.getList("Entries", Tag.TAG_COMPOUND), registries); }
+        else if (tag.contains("Items", Tag.TAG_LIST)) { loadLegacyItems(tag, registries); }
     }
 
     private void loadEntries(ListTag list, HolderLookup.Provider registries) {
@@ -412,7 +378,6 @@ public class TableEntity extends GCmaBlockEntity {
             this.entries.add(new Entry(stack, count, slots, true, yaw, kind));
         }
     }
-
     private void loadLegacyItems(CompoundTag tag, HolderLookup.Provider registries) {
         NonNullList<ItemStack> old = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, old, registries);
@@ -431,7 +396,6 @@ public class TableEntity extends GCmaBlockEntity {
         saveAdditional(tag, registries);
         return tag;
     }
-
     @Nullable @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 
     private static final class Entry {

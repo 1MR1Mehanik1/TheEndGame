@@ -7,6 +7,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import the_end_game.init.multiblock.Matcher;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -286,16 +287,16 @@ public sealed interface BookContent permits BookContent.Title, BookContent.Text,
             symbols = Map.copyOf(symbols);
         }
 
-        public the_end_game.init.item.etericon.multiblock.Multiblock toMultiblock() {
-            Map<Character, the_end_game.init.item.etericon.multiblock.Matcher> matchers = new java.util.LinkedHashMap<>();
+        public the_end_game.init.multiblock.Multiblock toMultiblock() {
+            Map<Character, Matcher> matchers = new java.util.LinkedHashMap<>();
             for (Map.Entry<Character, ResourceLocation> entry : this.symbols.entrySet()) {
                 net.minecraft.world.level.block.Block block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(entry.getValue());
                 if (block != null && block != net.minecraft.world.level.block.Blocks.AIR) {
-                    matchers.put(entry.getKey(), the_end_game.init.item.etericon.multiblock.Matcher.block(block));
+                    matchers.put(entry.getKey(), Matcher.block(block));
                 }
             }
-            matchers.putIfAbsent('-', the_end_game.init.item.etericon.multiblock.Matcher.wildcard());
-            return new the_end_game.init.item.etericon.multiblock.Multiblock(this.id, this.layers, matchers);
+            matchers.putIfAbsent('-', Matcher.wildcard());
+            return new the_end_game.init.multiblock.Multiblock(this.id, this.layers, matchers);
         }
 
         @Override public String type() { return "multiblock"; }

@@ -1,7 +1,7 @@
 package gcapi_model_animation.util;
 
-import gcapi_model_animation.api.geo.render.built.GeoBone;
-import gcapi_model_animation.api.geo.render.built.GeoCube;
+import gcapi_model_animation.api.gcma.render.built.GCmaBone;
+import gcapi_model_animation.api.gcma.render.built.GCmaCube;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -34,19 +34,19 @@ public class MatrixStack {
 		model.peek().mul(tempModelMatrix);
 	}
 
-	public void moveToPivot(GeoCube cube) {
+	public void moveToPivot(GCmaCube cube) {
 		translate(cube.pivot.x / 16f, cube.pivot.y / 16f, cube.pivot.z / 16f);
 	}
-	public void moveBackFromPivot(GeoCube cube) {
+	public void moveBackFromPivot(GCmaCube cube) {
 		translate(-cube.pivot.x / 16f, -cube.pivot.y / 16f, -cube.pivot.z / 16f);
 	}
-	public void moveToPivot(GeoBone bone) {
+	public void moveToPivot(GCmaBone bone) {
 		translate(bone.rotationPointX / 16f, bone.rotationPointY / 16f, bone.rotationPointZ / 16f);
 	}
-	public void moveBackFromPivot(GeoBone bone) {
+	public void moveBackFromPivot(GCmaBone bone) {
 		translate(-bone.rotationPointX / 16f, -bone.rotationPointY / 16f, -bone.rotationPointZ / 16f);
 	}
-	public void translate(GeoBone bone) {
+	public void translate(GCmaBone bone) {
 		translate(-bone.getPositionX() / 16f, bone.getPositionY() / 16f, bone.getPositionZ() / 16f);
 	}
 
@@ -58,19 +58,19 @@ public class MatrixStack {
 			normal.peek().mul(tempNormalMatrix);
 		}
 	}
-	public void scale(GeoBone bone) { scale(bone.getScaleX(), bone.getScaleY(), bone.getScaleZ()); }
+	public void scale(GCmaBone bone) { scale(bone.getScaleX(), bone.getScaleY(), bone.getScaleZ()); }
 
 	public void rotateX(float rad) { tempModelMatrix.identity().rotationX(rad); tempNormalMatrix.identity().rotationX(rad); model.peek().mul(tempModelMatrix); normal.peek().mul(tempNormalMatrix); }
 	public void rotateY(float rad) { tempModelMatrix.identity().rotationY(rad); tempNormalMatrix.identity().rotationY(rad); model.peek().mul(tempModelMatrix); normal.peek().mul(tempNormalMatrix); }
 	public void rotateZ(float rad) { tempModelMatrix.identity().rotationZ(rad); tempNormalMatrix.identity().rotationZ(rad); model.peek().mul(tempModelMatrix); normal.peek().mul(tempNormalMatrix); }
 
-	public void rotate(GeoBone bone) {
+	public void rotate(GCmaBone bone) {
 		if (bone.getRotationZ() != 0f) rotateZ(bone.getRotationZ());
 		if (bone.getRotationY() != 0f) rotateY(bone.getRotationY());
 		if (bone.getRotationX() != 0f) rotateX(bone.getRotationX());
 	}
 
-	public void rotate(GeoCube cube) {
+	public void rotate(GCmaCube cube) {
 		Vector3f r = cube.rotation;
 		tempModelMatrix.identity().rotationZ(r.z).rotateY(r.y).rotateX(r.x);
 		tempNormalMatrix.identity().rotationZ(r.z).rotateY(r.y).rotateX(r.x);

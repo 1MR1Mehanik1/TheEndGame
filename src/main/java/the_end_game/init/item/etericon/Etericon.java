@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import the_end_game.init.item.etericon.network.EtericonNetwork;
+import the_end_game.init.NetworkInit;
 
 import java.util.List;
 
@@ -22,13 +22,13 @@ public class Etericon extends Item {
 
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) { EtericonNetwork.open(serverPlayer); }
+        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) { NetworkInit.open(serverPlayer); }
         return InteractionResultHolder.success(stack);
     }
 
     @Override public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
-        if (player != null && !context.getLevel().isClientSide && player instanceof ServerPlayer serverPlayer) { EtericonNetwork.open(serverPlayer); }
+        if (player != null && !context.getLevel().isClientSide && player instanceof ServerPlayer serverPlayer) { NetworkInit.open(serverPlayer); }
         return InteractionResult.SUCCESS;
     }
 
