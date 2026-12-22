@@ -4,21 +4,27 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.client.gui.screens.Screen;
 import org.slf4j.Logger;
 import the_end_game.init.item.etericon.book.BookCatalog;
-import the_end_game.init.item.etericon.book.BookJson;
 import the_end_game.init.item.etericon.book.BookProgress;
 import the_end_game.init.item.etericon.book.EntryState;
-import the_end_game.init.item.etericon.network.OpenBookPayload;
-import the_end_game.init.item.etericon.network.OpenEntryPayload;
-import the_end_game.init.item.etericon.network.CatalogPayload;
-import the_end_game.init.item.etericon.network.ProgressNoticePayload;
-import the_end_game.init.item.etericon.network.ProgressPayload;
+import the_end_game.init.item.etericon.book.data.BookJson;
+import the_end_game.init.item.etericon.client.render.EtericonToast;
+import the_end_game.init.item.etericon.network.book.CatalogPayload;
+import the_end_game.init.item.etericon.network.book.OpenBookPayload;
+import the_end_game.init.item.etericon.network.book.OpenEntryPayload;
+import the_end_game.init.item.etericon.network.book.ProgressNoticePayload;
+import the_end_game.init.item.etericon.network.book.ProgressPayload;
+import the_end_game.init.item.etericon.network.editor.EditConditionPayload;
 
 public final class ClientPayloadHandler {
+    public static void handleCondition(EditConditionPayload reply) {
+        if (Minecraft.getInstance().screen instanceof EtericonScreen screen) screen.conditionReply(reply);
+    }
+
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public static void handleOpen(OpenBookPayload payload) {

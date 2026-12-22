@@ -1,0 +1,122 @@
+{
+  "title": {
+    "translate": "etericon.teg.primary.primitive_ornament.title"
+  },
+  "tooltip": {
+    "translate": "etericon.teg.primary.primitive_ornament.tooltip"
+  },
+  "chapter": "the_end_game:primary_research",
+  "x": 48,
+  "y": -48,
+  "requires": [
+    "the_end_game:primary_research/theory_table"
+  ],
+  "shape": "pentagon",
+  "icon": {
+    "item": "the_end_game:primal_witch_amulet",
+    "width": 16,
+    "height": 16
+  },
+  "pages": [
+    {
+      "left": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.primitive_ornament.thread"
+          },
+          "scale": 0.78,
+          "center": true,
+          "gap": 4
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.primitive_ornament.diary"
+          },
+          "scale": 0.62,
+          "center": false,
+          "gap": 4
+        },
+        {
+          "type": "recipe",
+          "recipe": "the_end_game:teg_item_amulet_thread",
+          "result": {
+            "item": "the_end_game:amulet_thread"
+          },
+          "grid": [
+            null,
+            {
+              "item": "minecraft:string"
+            },
+            {
+              "item": "minecraft:string"
+            },
+            {
+              "item": "minecraft:string"
+            },
+            null,
+            {
+              "item": "minecraft:string"
+            },
+            {
+              "item": "minecraft:iron_nugget"
+            },
+            {
+              "item": "minecraft:string"
+            },
+            null
+          ]
+        }
+      ],
+      "right": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.primitive_ornament.pendant"
+          },
+          "scale": 0.78,
+          "center": true,
+          "gap": 4
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.primitive_ornament.secret"
+          },
+          "scale": 0.62,
+          "center": false,
+          "gap": 4
+        },
+        {
+          "type": "recipe",
+          "recipe": "the_end_game:teg_item_primal_witch_amulet",
+          "result": {
+            "item": "the_end_game:primal_witch_amulet"
+          },
+          "grid": [
+            null,
+            {
+              "item": "the_end_game:amulet_thread"
+            },
+            null,
+            {
+              "item": "minecraft:glow_ink_sac"
+            },
+            {
+              "item": "minecraft:ominous_bottle"
+            },
+            {
+              "item": "minecraft:goat_horn"
+            },
+            null,
+            {
+              "item": "minecraft:amethyst_shard"
+            },
+            null
+          ]
+        }
+      ]
+    }
+  ]
+}

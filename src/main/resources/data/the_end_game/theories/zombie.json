@@ -1,0 +1,6 @@
+{
+  "entity": { "type": "minecraft:zombie" },
+  "chance": 1.0,
+  "min_difficulty": 0,
+  "max_difficulty": 3
+}

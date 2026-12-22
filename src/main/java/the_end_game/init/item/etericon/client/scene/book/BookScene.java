@@ -9,12 +9,12 @@ import the_end_game.init.item.etericon.book.BookElement;
 import the_end_game.init.item.etericon.book.BookEntry;
 import the_end_game.init.item.etericon.book.BookPage;
 import the_end_game.init.item.etericon.book.BookProgress;
-import the_end_game.init.item.etericon.book.EntryAccess;
 import the_end_game.init.item.etericon.book.EntryState;
 import the_end_game.init.item.etericon.book.UnlockCondition;
+import the_end_game.init.item.etericon.book.condition.EntryAccess;
 import the_end_game.init.item.etericon.client.ClientEtericonData;
-import the_end_game.init.item.etericon.client.EtericonAtlas;
 import the_end_game.init.item.etericon.client.EtericonScreen;
+import the_end_game.init.item.etericon.client.render.EtericonAtlas;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -102,38 +102,30 @@ public final class BookScene {
         BookProgress progress = ClientEtericonData.progress();
         int stage = EntryAccess.stageIndex(entry, progress);
         List<UnlockCondition> current = EntryAccess.currentStage(entry, progress);
-        if (current.isEmpty()) { return; }
+        if (stage >= entry.stages().size()) { return; }
         BookPage page = pages.isEmpty() ? null : pages.get(this.spread);
         boolean rightPage = page == null || !page.right().isEmpty() || page.left().isEmpty();
         int pageX = rightPage ? RIGHT_X : LEFT_X;
-        if (stage > 0) {
-            this.screen.drawScaledText(graphics, Component.translatable("gui.the_end_game.etericon.stage", stage + 1, entry.stages().size()), pageX, 170, 0.45F, 0xFF5A3A1A, false);
-        }
-        int cost = EntryAccess.researchCost(current);
-        if (cost <= 0) { return; }
+
         int buttonX = pageX + PAGE_WIDTH - 13;
         int buttonY = 167;
         boolean hovered = this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), buttonX, buttonY, 13, 13);
-        boolean available = EntryAccess.stageUnlocked(current, progress) && progress.researchPoints() >= cost;
+        boolean available = EntryAccess.canPayStage(entry, progress);
         if (!available) { RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.4F); }
-        EtericonAtlas.drawEye(graphics, buttonX + 1, buttonY + 3, hovered);
+        EtericonAtlas.drawEye(graphics, buttonX + 1, buttonY + 3, available && hovered);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         if (hovered) {
             List<Component> lines = new ArrayList<>();
-            lines.add(Component.translatable("gui.the_end_game.etericon.stage.pay", cost));
-            if (!EntryAccess.stageUnlocked(current, progress)) {
-                lines.add(Component.translatable("gui.the_end_game.etericon.stage.blocked"));
-            }
-            if (progress.researchPoints() < cost) {
-                lines.add(Component.translatable("gui.the_end_game.etericon.stage.missing", progress.researchPoints(), cost));
-            }
+            lines.add(Component.translatable("gui.the_end_game.etericon.stage.finish"));
+            for (UnlockCondition condition : current) { lines.add(this.screen.unlockLine(condition, progress)); }
+            if (!available) { lines.add(Component.translatable("gui.the_end_game.etericon.stage.blocked")); }
             this.screen.setHoveredButtonTooltip(lines);
         }
-        this.screen.addClickable(buttonX, buttonY, 13, 13, this.screen::confirmEntry);
+        if (available) { this.screen.addClickable(buttonX, buttonY, 13, 13, this.screen::confirmEntry); }
     }
 
     public List<BookPage> displayPages(BookEntry entry) {
-        List<BookPage> source = entry.pagesFor(this.screen.entryState());
+        List<BookPage> source = entry.visiblePages(ClientEtericonData.progress());
         List<BookPage> result = new ArrayList<>();
         for (BookPage page : source) {
             List<List<BookElement>> left = this.paginateElements(page.left(), PAGE_WIDTH);
@@ -280,6 +272,7 @@ public final class BookScene {
         if (content instanceof BookContent.Item item) {
             return Math.max(12, Math.round(16.0F * item.scale())) + (item.caption().getString().isEmpty() ? 0 : 9);
         }
+        if (content instanceof BookContent.Multiblock) return the_end_game.init.item.etericon.client.scene.book.multiblock.MultiblockPreview.HEIGHT;
         if (content instanceof BookContent.Link) { return 9; }
         return 0;
     }

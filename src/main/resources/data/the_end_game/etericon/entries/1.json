@@ -1,0 +1,22 @@
+{
+  "title": "1",
+  "chapter": "the_end_game:primary_research",
+  "shape": "circle",
+  "x": 3.5663886,
+  "y": 93.74513,
+  "requires": [
+    "the_end_game:primary_research/etericon"
+  ],
+  "unlock": [
+    {
+      "type": "theory",
+      "theory": "the_end_game:test_block"
+    }
+  ],
+  "icon": {
+    "item": "minecraft:book",
+    "count": 1,
+    "width": 16,
+    "height": 16
+  }
+}

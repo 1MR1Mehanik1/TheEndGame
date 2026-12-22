@@ -1,6 +1,8 @@
 package the_end_game.init.item.theory.research;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import java.util.function.Predicate;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
@@ -17,25 +19,34 @@ public final class TheoryResearchInteraction {
         if (!canPerform(event.getEntity())) return;
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
-        if (event.getLevel().isClientSide()) return;
-        TheoryResearchRegistry.Research research = TheoryResearchRegistry.block(event.getLevel().getBlockState(event.getPos()).getBlock());
-        perform(event.getEntity(), event.getLevel(), research);
+        if (event.getEntity() instanceof ServerPlayer player) perform(player, rule -> rule.matches(player, event.getPos()));
     }
 
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (!canPerform(event.getEntity())) return;
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
-        if (event.getLevel().isClientSide()) return;
-        TheoryResearchRegistry.Research research = TheoryResearchRegistry.entity(event.getTarget().getType());
-        perform(event.getEntity(), event.getLevel(), research);
+        if (event.getEntity() instanceof ServerPlayer player) perform(player, rule -> rule.matches(player, event.getTarget()));
     }
 
     private static boolean canPerform(Player player) {
         return !player.isSpectator() && featherHand(player) != null && paperHand(player) != null && findInkwell(player) >= 0;
     }
 
-    private static void perform(Player player, Level level, TheoryResearchRegistry.Research research) {
+    private static void perform(ServerPlayer player, Predicate<TheoryResearch> matches) {
+        ResourceLocation denied = null;
+        for (var entry : TheoryResearchRegistry.rules().entrySet()) {
+            if (!matches.test(entry.getValue())) continue;
+            if (TheoryAccess.canCreate(player, entry.getKey(), false)) {
+                create(player, player.serverLevel(), entry.getKey(), entry.getValue());
+                return;
+            }
+            if (denied == null) denied = entry.getKey();
+        }
+        if (denied != null) TheoryAccess.canCreate(player, denied, true);
+    }
+
+    private static void create(ServerPlayer player, Level level, ResourceLocation id, TheoryResearch research) {
         InteractionHand featherHand = featherHand(player);
         InteractionHand paperHand = paperHand(player);
         int inkwellSlot = findInkwell(player);
@@ -49,10 +60,10 @@ public final class TheoryResearchInteraction {
         if (player.getInventory().getItem(inkwellSlot).getItem() instanceof Inkwell ink) { ink.consumeInkInSlot(level, player, inkwellSlot, 1); }
         player.getInventory().setChanged();
 
-        if (research == null || level.random.nextFloat() >= research.chance()) return;
+        if (level.random.nextFloat() >= research.chance()) return;
 
         ItemStack theory = new ItemStack(InitItem.PAGE_THEORY.get());
-        theory.set(InitItem.DATA_THEORY_ID.get(), research.id());
+        theory.set(InitItem.DATA_THEORY_ID.get(), id);
         if (!player.getInventory().add(theory)) player.drop(theory, false);
     }
 

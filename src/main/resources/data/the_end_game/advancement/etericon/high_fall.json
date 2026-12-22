@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "high_fall": {
+      "trigger": "minecraft:fall_from_height",
+      "conditions": {
+        "start_position": {
+          "dimension": "minecraft:overworld",
+          "position": {
+            "y": {
+              "min": 319
+            }
+          }
+        },
+        "distance": {
+          "y": {
+            "min": 100
+          }
+        }
+      }
+    }
+  }
+}

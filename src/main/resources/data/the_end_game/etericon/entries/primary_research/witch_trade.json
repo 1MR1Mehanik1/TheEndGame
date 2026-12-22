@@ -1,0 +1,86 @@
+{
+  "title": {
+    "translate": "etericon.teg.primary.witch_trade.title"
+  },
+  "tooltip": {
+    "translate": "etericon.teg.primary.witch_trade.tooltip"
+  },
+  "chapter": "the_end_game:primary_research",
+  "x": 96,
+  "y": -96,
+  "requires": [
+    "the_end_game:primary_research/primitive_ornament"
+  ],
+  "shape": "square",
+  "icon": {
+    "item": "minecraft:emerald",
+    "width": 16,
+    "height": 16
+  },
+  "pages": [
+    {
+      "left": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.witch_trade.left"
+          },
+          "scale": 0.78,
+          "center": true,
+          "gap": 4
+        },
+        {
+          "type": "image",
+          "image": {
+            "item": "minecraft:ominous_bottle",
+            "width": 24,
+            "height": 24
+          },
+          "x": 46,
+          "y": 22
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.witch_trade.left_text"
+          },
+          "scale": 0.62,
+          "center": false,
+          "gap": 4,
+          "y": 54
+        }
+      ],
+      "right": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.witch_trade.right"
+          },
+          "scale": 0.78,
+          "center": true,
+          "gap": 4
+        },
+        {
+          "type": "image",
+          "image": {
+            "item": "the_end_game:primal_witch_amulet",
+            "width": 24,
+            "height": 24
+          },
+          "x": 46,
+          "y": 22
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.witch_trade.right_text"
+          },
+          "scale": 0.62,
+          "center": false,
+          "gap": 4,
+          "y": 54
+        }
+      ]
+    }
+  ]
+}

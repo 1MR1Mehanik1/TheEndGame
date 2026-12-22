@@ -1,26 +1,24 @@
 package the_end_game.init.item.etericon.client.editor;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import the_end_game.handler.util.RuneFont;
 import the_end_game.init.item.etericon.book.BookEntry;
 import the_end_game.init.item.etericon.book.EntryState;
 import the_end_game.init.item.etericon.book.UnlockShape;
-import the_end_game.init.item.etericon.client.EtericonAtlas;
 import the_end_game.init.item.etericon.client.EtericonScreen;
-import the_end_game.init.item.etericon.network.EditorCreateEntryPayload;
-import the_end_game.init.item.etericon.network.EditorEntryActionPayload;
+import the_end_game.init.item.etericon.client.render.EtericonAtlas;
+import the_end_game.init.item.etericon.network.editor.EditConditionPayload;
+import the_end_game.init.item.etericon.network.editor.EditorCreateEntryPayload;
+import the_end_game.init.item.etericon.network.editor.EditorEntryActionPayload;
 
 import java.util.Locale;
 
-/**
- * Контекстное меню редактора изучений: ПКМ по карте выбирает форму значка,
- * ЛКМ ставит полупрозрачную проекцию узла, ПКМ по узлу — привязка родителя или удаление.
- */
 public final class EditorMenu {
     private static final int PAPER = 0xFFEFDCB4;
     private static final int PAPER_DARK = 0xFFD8BF94;
@@ -51,10 +49,20 @@ public final class EditorMenu {
 
     private final EtericonScreen screen;
     private final EditorDependencies dependencies;
+    private final EditorSettings settings;
+    public boolean textureDrag(double x, double y, boolean release) { return settings.textureDrag(x, y, release); }
+    public void conditionReply(EditConditionPayload reply) { settings.conditionReply(reply); }
     private boolean open;
-    private boolean entryMenu;
+    private boolean entryMenu, shapes;
+    private static final String[] FIELD_ACTIONS = {"research", "object", "paste", "background"};
+    private static final String[] OBJECT_ACTIONS = {"copy", "move", "larger", "smaller", "remove"};
+    private String objectId, movingObject, copiedValue, copiedAction;
+    private int mapX, mapY;
     private boolean dialogOpen;
     private boolean pickingParent;
+    private int selectedRow = -1;
+    private int selectionMouseX;
+    private int selectionMouseY;
     private boolean placing;
     private float createX;
     private float createY;
@@ -75,9 +83,10 @@ public final class EditorMenu {
     public EditorMenu(EtericonScreen screen) {
         this.screen = screen;
         this.dependencies = new EditorDependencies(screen);
+        this.settings = new EditorSettings(screen);
     }
 
-    public boolean isOpen() { return this.open || this.dialogOpen || this.pickingParent || this.placing || this.dependencies.isOpen(); }
+    public boolean isOpen() { return movingObject != null || this.open || this.dialogOpen || this.pickingParent || this.placing || this.dependencies.isOpen() || this.settings.isOpen(); }
 
     public void close() {
         this.open = false;
@@ -85,10 +94,20 @@ public final class EditorMenu {
         this.pickingParent = false;
         this.placing = false;
         this.targetEntry = null;
+        movingObject = null;
+        shapes = false;
+        objectId = null;
+        this.settings.close();
         this.dependencies.close();
     }
 
     public boolean mouseScrolled(double scrollY) {
+        if (this.open) {
+            selectRow(scrollY > 0 ? -1 : 1);
+            return true;
+        }
+        if (this.dialogOpen) { return true; }
+        if (settings.isOpen()) { settings.scroll(scrollY > 0 ? -1 : 1); return true; }
         if (!this.dependencies.isOpen()) { return false; }
         this.dependencies.mouseScrolled(scrollY);
         return true;
@@ -100,11 +119,20 @@ public final class EditorMenu {
         if (!this.screen.editorModeEnabled()) { close(); return false; }
         int mouseX = this.screen.sceneMouseX();
         int mouseY = this.screen.sceneMouseY();
+        if (settings.isOpen()) { return settings.mouseClicked(button); }
         if (this.dependencies.isOpen()) {
             if (button == 1) { this.dependencies.close(); return true; }
             if (button != 0) { return false; }
             if (this.dependencies.insidePanel(mouseX, mouseY)) { return false; }
             this.dependencies.close();
+            return true;
+        }
+        if (movingObject != null) {
+            if (button == 0 && screen.mapScene().inMapView(mouseX, mouseY)) {
+                locate(mouseX, mouseY);
+                mapAction("move", movingObject);
+            }
+            movingObject = null;
             return true;
         }
         if (button == 1) {
@@ -115,7 +143,13 @@ public final class EditorMenu {
                 close();
                 return wasOpen;
             }
+            if (screen.mapScene().overlayHovered()) return false;
             BookEntry under = this.screen.mapScene().entryAt(mouseX, mouseY);
+            locate(mouseX, mouseY);
+            shapes = false;
+            var object = under == null ? screen.mapScene().objectAt(mouseX, mouseY) : null;
+            objectId = object == null ? null : object.id().toString();
+            this.selectedRow = -1;
             this.anchorX = mouseX;
             this.anchorY = mouseY;
             if (under == null) {
@@ -133,8 +167,8 @@ public final class EditorMenu {
         if (button != 0) { return false; }
         if (this.placing) {
             if (this.screen.mapScene().inMapView(mouseX, mouseY)) {
-                this.createX = (float) this.screen.mapScene().mapCoordX(mouseX);
-                this.createY = (float) this.screen.mapScene().mapCoordY(mouseY);
+                this.createX = placement(this.screen.mapScene().mapCoordX(mouseX));
+                this.createY = placement(this.screen.mapScene().mapCoordY(mouseY));
                 this.placing = false;
                 startDialog(UnlockShape.byName(this.shapeName));
                 return true;
@@ -161,9 +195,14 @@ public final class EditorMenu {
     // ── ввод с клавиатуры ────────────────────────────────────────────────────
 
     public boolean keyPressed(int keyCode, int modifiers) {
+        if (settings.isOpen()) { return settings.keyPressed(keyCode); }
         if (this.dependencies.isOpen()) { return this.dependencies.keyPressed(keyCode); }
         if (this.dialogOpen) {
-            if (Minecraft.getInstance().options.keyInventory.matches(keyCode, 0)) { return false; }
+            if (Screen.isPaste(keyCode)) {
+                String value = net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard();
+                for (int i = 0; i < value.length(); i++) { charTyped(value.charAt(i)); }
+                return true;
+            }
             switch (keyCode) {
                 case GLFW.GLFW_KEY_ESCAPE -> { this.dialogOpen = false; return true; }
                 case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> { submit(); return true; }
@@ -177,19 +216,70 @@ public final class EditorMenu {
                 default -> { return true; }
             }
         }
+        if (movingObject != null) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) movingObject = null;
+            return true;
+        }
+        if (!isOpen() && screen.editorModeEnabled() && screen.mapScene().inMapView(screen.sceneMouseX(), screen.sceneMouseY())
+                && !screen.mapScene().overlayHovered()) {
+            if (Screen.isCopy(keyCode)) {
+                var under = screen.mapScene().entryAt(screen.sceneMouseX(), screen.sceneMouseY());
+                var object = screen.mapScene().objectAt(screen.sceneMouseX(), screen.sceneMouseY());
+                if (under != null) copy("paste", under.id().toString());
+                else if (object != null) copy("duplicate", screen.chapterId() + " " + object.id());
+                return true;
+            }
+            if (Screen.isPaste(keyCode)) {
+                locate(screen.sceneMouseX(), screen.sceneMouseY());
+                paste();
+                return true;
+            }
+        }
         if (this.placing && keyCode == GLFW.GLFW_KEY_ESCAPE) { this.placing = false; return true; }
         if (this.pickingParent && keyCode == GLFW.GLFW_KEY_ESCAPE) { this.pickingParent = false; return true; }
-        if (this.open && keyCode == GLFW.GLFW_KEY_ESCAPE) { close(); return true; }
+        if (this.open) {
+            switch (keyCode) {
+                case GLFW.GLFW_KEY_ESCAPE -> close();
+                case GLFW.GLFW_KEY_UP -> selectRow(-1);
+                case GLFW.GLFW_KEY_DOWN -> selectRow(1);
+                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+                    if (this.selectedRow >= 0) {
+                        runAction(this.selectedRow);
+                    }
+                }
+            }
+            return true;
+        }
         return false;
     }
 
+    private void selectRow(int delta) {
+        this.selectionMouseX = this.screen.sceneMouseX();
+        this.selectionMouseY = this.screen.sceneMouseY();
+        int count = entryMenu ? 6 : shapes ? SHAPES.length : objectId == null ? FIELD_ACTIONS.length : OBJECT_ACTIONS.length;
+        this.selectedRow = this.selectedRow < 0 ? (delta > 0 ? 0 : count - 1) : Math.floorMod(this.selectedRow + delta, count);
+    }
+
+    private float placement(double value) {
+        return Screen.hasShiftDown() ? Math.round(value / 16.0) * 16 : (float) value;
+    }
+
     public boolean charTyped(char codePoint) {
+        if (settings.isOpen()) { return settings.charTyped(codePoint); }
         if (this.dependencies.isOpen()) { return this.dependencies.charTyped(codePoint); }
         if (!this.dialogOpen || Character.isISOControl(codePoint)) { return false; }
         String text = this.focused == 0 ? this.idText : this.titleText;
         int limit = this.focused == 0 ? ID_LIMIT : TITLE_LIMIT;
-        if (text.length() >= limit) { return true; }
         int cursor = Math.min(this.focused == 0 ? this.idCursor : this.titleCursor, text.length());
+        if (this.focused != 0) {
+            var change = RuneFont.insertion(text, cursor, String.valueOf(codePoint));
+            if (change != null) {
+                this.titleText = text.substring(0, change.start()) + change.value() + text.substring(cursor);
+                this.titleCursor = change.start() + change.value().length();
+                return true;
+            }
+        }
+        if (text.length() >= limit) { return true; }
         String updated = text.substring(0, cursor) + codePoint + text.substring(cursor);
         if (this.focused == 0) {
             this.idText = updated;
@@ -205,7 +295,9 @@ public final class EditorMenu {
 
     public void draw(GuiGraphics graphics) {
         if (!this.screen.editorModeEnabled() && isOpen()) { close(); }
+        if (settings.isOpen()) { settings.draw(graphics); return; }
         if (this.dependencies.isOpen()) { this.dependencies.draw(graphics); return; }
+        if (movingObject != null) { drawHint(graphics, menuLabel("move_hint")); return; }
         if (this.placing) { drawGhost(graphics); return; }
         if (this.dialogOpen) {
             drawDialog(graphics);
@@ -215,9 +307,22 @@ public final class EditorMenu {
             drawHint(graphics, Component.translatable("gui.the_end_game.etericon.editor.menu.pick_parent"));
             return;
         }
-        if (!this.open) { return; }
+        if (!this.open) {
+            var map = this.screen.mapScene();
+            int x = this.screen.sceneMouseX();
+            int y = this.screen.sceneMouseY();
+            if (this.screen.editorModeEnabled() && map.inMapView(x, y)) {
+                BookEntry entry = map.entryAt(x, y);
+                drawCoordinates(graphics, entry == null ? map.mapCoordX(x) : entry.x(), entry == null ? map.mapCoordY(y) : entry.y());
+            }
+            return;
+        }
+        if (this.screen.sceneMouseX() != this.selectionMouseX || this.screen.sceneMouseY() != this.selectionMouseY) {
+            this.selectedRow = -1;
+        }
         if (this.entryMenu) { drawEntryMenu(graphics); }
-        else { drawCreateMenu(graphics); }
+        else if (shapes) { drawCreateMenu(graphics); }
+        else { drawActions(graphics); }
     }
 
     /** Полупрозрачная проекция узла, привязанная к курсору. */
@@ -226,15 +331,81 @@ public final class EditorMenu {
         int mouseY = this.screen.sceneMouseY();
         if (this.screen.mapScene().inMapView(mouseX, mouseY)) {
             int box = this.screen.mapScene().nodeBoxSize();
-            int left = mouseX - box / 2;
-            int top = mouseY - box / 2;
+            var map = this.screen.mapScene();
+            float x = placement(map.mapCoordX(mouseX));
+            float y = placement(map.mapCoordY(mouseY));
+            int left = (int) map.mapX(x) - box / 2;
+            int top = (int) map.mapY(y) - box / 2;
+            drawCoordinates(graphics, x, y);
             graphics.flush();
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.55F);
             EtericonAtlas.drawNode(graphics, UnlockShape.byName(this.shapeName), EntryState.AVAILABLE, left, top, box, box);
+            graphics.flush();
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             this.screen.drawBorder(graphics, left, top, box, box, 0x99FFFFFF);
         }
         drawHint(graphics, Component.translatable("gui.the_end_game.etericon.editor.menu.place_hint"));
+    }
+
+    private void drawCoordinates(GuiGraphics graphics, double x, double y) {
+        var map = this.screen.mapScene();
+        int left = map.mapViewX() + 2;
+        int top = map.mapViewY() + map.mapViewHeight() - 13;
+        Component text = Component.literal("X " + Math.round(x) + "   Y " + Math.round(y));
+        graphics.fill(left, top, left + textWidth(text, ROW_TEXT_SCALE) + 8, top + 11, 0xEAEFDCB4);
+        this.screen.drawScaledText(graphics, text, left + 4, top + 3, ROW_TEXT_SCALE, TEXT, false);
+    }
+
+    private static Component menuLabel(String key) {
+        return Component.translatable("gui.the_end_game.etericon.editor.menu." + key);
+    }
+
+    private void locate(int x, int y) {
+        mapX = Math.round(placement(screen.mapScene().mapCoordX(x)));
+        mapY = Math.round(placement(screen.mapScene().mapCoordY(y)));
+    }
+
+    private void mapAction(String action, String value) {
+        PacketDistributor.sendToServer(EditorEntryActionPayload.map(screen.chapterId(), action, mapX, mapY, value));
+    }
+
+    private void copy(String action, String value) {
+        copiedAction = action;
+        copiedValue = value;
+        net.minecraft.client.Minecraft.getInstance().player.displayClientMessage(menuLabel("copied"), true);
+    }
+
+    private void paste() {
+        if (copiedValue != null) mapAction(copiedAction, copiedValue);
+    }
+
+    private void drawActions(GuiGraphics graphics) {
+        String[] actions = objectId == null ? FIELD_ACTIONS : OBJECT_ACTIONS;
+        int width = 110;
+        for (String action : actions) width = Math.max(width, textWidth(menuLabel(action), ROW_TEXT_SCALE) + 14);
+        int height = actions.length * ROW_HEIGHT + 4;
+        place(width, height);
+        graphics.flush();
+        drawPanel(graphics, width, height);
+        for (int i = 0; i < actions.length; i++) row(graphics, i, menuLabel(actions[i]), actions[i].equals("remove"));
+    }
+
+    private void runAction(int index) {
+        if (!open) return;
+        if (entryMenu) { runEntryAction(index); return; }
+        if (shapes) { startPlacing(SHAPES[index]); return; }
+        String action = (objectId == null ? FIELD_ACTIONS : OBJECT_ACTIONS)[index];
+        if (action.equals("paste") && copiedValue == null) return;
+        open = false;
+        selectedRow = -1;
+        switch (action) {
+            case "research" -> { shapes = true; open = true; }
+            case "object", "background" -> settings.openMap(action.equals("background"), mapX, mapY);
+            case "paste" -> paste();
+            case "move" -> movingObject = objectId;
+            case "copy" -> copy("duplicate", screen.chapterId() + " " + objectId);
+            default -> mapAction(action, objectId);
+        }
     }
 
     private void drawCreateMenu(GuiGraphics graphics) {
@@ -247,7 +418,7 @@ public final class EditorMenu {
             UnlockShape shape = SHAPES[index];
             int rowY = this.panelY + 2 + index * ROW_HEIGHT;
             boolean hovered = inside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), this.panelX + 1, rowY, width - 2, ROW_HEIGHT);
-            if (hovered) { graphics.fill(this.panelX + 1, rowY, this.panelX + width - 1, rowY + ROW_HEIGHT, HOVER); }
+            if (this.selectedRow < 0 ? hovered : this.selectedRow == index) { graphics.fill(this.panelX + 1, rowY, this.panelX + width - 1, rowY + ROW_HEIGHT, HOVER); }
             EtericonAtlas.drawNode(graphics, shape, EntryState.OPENED, this.panelX + 4, rowY + 2, 12, 12);
             this.screen.drawScaledText(graphics, Component.translatable(shapeKey(shape)), this.panelX + 20, rowY + 5, ROW_TEXT_SCALE, TEXT, false);
             this.screen.addClickable(this.panelX + 1, rowY, width - 2, ROW_HEIGHT, () -> startPlacing(shape));
@@ -260,35 +431,42 @@ public final class EditorMenu {
         Component clear = Component.translatable("gui.the_end_game.etericon.editor.menu.clear_parents");
         Component delete = Component.translatable("gui.the_end_game.etericon.editor.menu.delete");
         int width = Math.max(textWidth(bind, ROW_TEXT_SCALE), Math.max(textWidth(deps, ROW_TEXT_SCALE), Math.max(textWidth(clear, ROW_TEXT_SCALE), textWidth(delete, ROW_TEXT_SCALE)))) + 14;
-        int height = 4 * ROW_HEIGHT + 4;
+        Component settingsLabel = Component.translatable("gui.the_end_game.etericon.editor.configure");
+        width = Math.max(width, textWidth(settingsLabel, ROW_TEXT_SCALE) + 14);
+        width = Math.max(width, textWidth(menuLabel("copy"), ROW_TEXT_SCALE) + 14);
+        int height = 6 * ROW_HEIGHT + 4;
         place(width, height);
         graphics.flush();
         drawPanel(graphics, width, height);
-        row(graphics, 0, bind, false, () -> {
-            this.pickingParent = true;
-            this.open = false;
-        });
-        row(graphics, 1, deps, false, () -> {
-            this.open = false;
-            if (this.targetEntry != null) { this.dependencies.open(this.targetEntry); }
-        });
-        row(graphics, 2, clear, false, () -> {
-            if (this.targetEntry != null) { PacketDistributor.sendToServer(EditorEntryActionPayload.clearParents(this.targetEntry.toString())); }
-            close();
-        });
-        row(graphics, 3, delete, true, () -> {
-            if (this.targetEntry != null) { PacketDistributor.sendToServer(EditorEntryActionPayload.delete(this.targetEntry.toString())); }
-            close();
-        });
+        row(graphics, 0, bind, false);
+        row(graphics, 1, deps, false);
+        row(graphics, 2, settingsLabel, false);
+        row(graphics, 3, clear, true);
+        row(graphics, 4, menuLabel("copy"), false);
+        row(graphics, 5, delete, true);
     }
 
-    private void row(GuiGraphics graphics, int index, Component label, boolean danger, Runnable action) {
+    private void runEntryAction(int index) {
+        if (!this.open || this.targetEntry == null) { return; }
+        this.open = false;
+        switch (index) {
+            case 0 -> this.pickingParent = true;
+            case 1 -> this.dependencies.open(this.targetEntry);
+            case 2 -> this.settings.open(this.targetEntry);
+            case 3 -> PacketDistributor.sendToServer(EditorEntryActionPayload.clearParents(this.targetEntry.toString()));
+            case 4 -> copy("paste", targetEntry.toString());
+            case 5 -> PacketDistributor.sendToServer(EditorEntryActionPayload.delete(this.targetEntry.toString()));
+        }
+    }
+
+    private void row(GuiGraphics graphics, int index, Component label, boolean danger) {
         int width = this.panelWidth;
         int rowY = this.panelY + 2 + index * ROW_HEIGHT;
         boolean hovered = inside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), this.panelX + 1, rowY, width - 2, ROW_HEIGHT);
-        if (hovered) { graphics.fill(this.panelX + 1, rowY, this.panelX + width - 1, rowY + ROW_HEIGHT, HOVER); }
-        this.screen.drawScaledText(graphics, label, this.panelX + 6, rowY + 5, ROW_TEXT_SCALE, danger ? DANGER : TEXT, false);
-        this.screen.addClickable(this.panelX + 1, rowY, width - 2, ROW_HEIGHT, action);
+        if (this.selectedRow < 0 ? hovered : this.selectedRow == index) { graphics.fill(this.panelX + 1, rowY, this.panelX + width - 1, rowY + ROW_HEIGHT, HOVER); }
+        boolean disabled = !entryMenu && objectId == null && index == 2 && copiedValue == null;
+        this.screen.drawScaledText(graphics, label, this.panelX + 6, rowY + 5, ROW_TEXT_SCALE, disabled ? TEXT_DIM : danger ? DANGER : TEXT, false);
+        this.screen.addClickable(this.panelX + 1, rowY, width - 2, ROW_HEIGHT, () -> runAction(index));
     }
 
     private void drawDialog(GuiGraphics graphics) {
@@ -381,7 +559,8 @@ public final class EditorMenu {
         int viewBottom = viewY + this.screen.mapScene().mapViewHeight();
         this.panelWidth = width;
         this.panelHeight = height;
-        this.panelX = Math.min(Math.max(viewX + 1, this.anchorX), Math.max(viewX + 1, viewRight - width - 1));
+        int preferredX = this.anchorX + width + 4 < viewRight ? this.anchorX + 4 : this.anchorX - width - 4;
+        this.panelX = Math.max(viewX + 1, preferredX);
         this.panelY = Math.min(Math.max(viewY + 1, this.anchorY), Math.max(viewY + 1, viewBottom - height - 1));
     }
 

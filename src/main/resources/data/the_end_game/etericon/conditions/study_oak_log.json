@@ -1,0 +1,8 @@
+{
+  "action": "study",
+  "block": {
+    "blocks": "minecraft:oak_log",
+    "state": { "axis": "y" }
+  },
+  "location": { "can_see_sky": true }
+}

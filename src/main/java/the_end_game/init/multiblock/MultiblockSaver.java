@@ -106,6 +106,7 @@ public final class MultiblockSaver {
 
         Multiblock structure = MultiblockReloadListener.parse(ResourceLocation.fromNamespaceAndPath(Main.MOD_ID, name), JsonParser.parseString(json));
         MultiblockRegistry.register(structure);
+        net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(StructurePayload.of(structure));
         return new Result(name, (int) volume, source, world);
     }
 

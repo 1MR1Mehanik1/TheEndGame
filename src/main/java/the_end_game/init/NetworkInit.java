@@ -1,10 +1,5 @@
 package the_end_game.init;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -30,51 +25,70 @@ import the_end_game.handler.vanilla_3x3.ClientCraftBlocked;
 import the_end_game.handler.vanilla_3x3.CraftBlockedPayload;
 import the_end_game.handler.witch_secret.WitchMerchantMenu;
 import the_end_game.handler.witch_secret.WitchMerchantScreen;
-import the_end_game.handler.witch_secret.order.WitchOrderActionPayload;
+import the_end_game.handler.witch_secret.network.WitchOrderActionPayload;
+import the_end_game.handler.witch_secret.network.WitchOrderViewsPayload;
+import the_end_game.handler.witch_secret.network.WitchTradeCostsPayload;
+import the_end_game.handler.witch_secret.network.WitchTradeOffersPayload;
+import the_end_game.handler.witch_secret.network.WitchTradeSelectPayload;
 import the_end_game.handler.witch_secret.order.WitchOrderManager;
 import the_end_game.handler.witch_secret.order.WitchOrderView;
-import the_end_game.handler.witch_secret.order.WitchOrderViewsPayload;
 import the_end_game.handler.witch_secret.trade.WitchTradeCost;
-import the_end_game.handler.witch_secret.trade.WitchTradeCostsPayload;
 import the_end_game.handler.witch_secret.trade.WitchTradeOffers;
-import the_end_game.handler.witch_secret.trade.WitchTradeOffersPayload;
-import the_end_game.handler.witch_secret.trade.WitchTradeSelectPayload;
+import the_end_game.init.block.table_theories.gui.TheoryMove;
 import the_end_game.init.item.etericon.EtericonApi;
 import the_end_game.init.item.etericon.book.BookCatalog;
 import the_end_game.init.item.etericon.book.BookEntry;
-import the_end_game.init.item.etericon.book.BookJson;
 import the_end_game.init.item.etericon.book.BookManager;
 import the_end_game.init.item.etericon.book.BookProgress;
-import the_end_game.init.item.etericon.book.EntryAccess;
 import the_end_game.init.item.etericon.book.EntryState;
 import the_end_game.init.item.etericon.book.UnlockCondition;
+import the_end_game.init.item.etericon.book.condition.EntryAccess;
+import the_end_game.init.item.etericon.book.condition.PlayerRequirements;
+import the_end_game.init.item.etericon.book.data.BookJson;
 import the_end_game.init.item.etericon.client.ClientPayloadHandler;
+import the_end_game.init.item.etericon.editor.ConditionEditor;
 import the_end_game.init.item.etericon.editor.EtericonEditor;
-import the_end_game.init.item.etericon.network.CatalogPayload;
-import the_end_game.init.item.etericon.network.ClickEntryPayload;
-import the_end_game.init.item.etericon.network.ConfirmEntryPayload;
-import the_end_game.init.item.etericon.network.DevModePayload;
-import the_end_game.init.item.etericon.network.EditorCreateEntryPayload;
-import the_end_game.init.item.etericon.network.EditorEntryActionPayload;
-import the_end_game.init.item.etericon.network.EditorModePayload;
-import the_end_game.init.item.etericon.network.OpenBookPayload;
-import the_end_game.init.item.etericon.network.OpenEntryPayload;
-import the_end_game.init.item.etericon.network.ProgressNoticePayload;
-import the_end_game.init.item.etericon.network.ProgressPayload;
-import the_end_game.init.item.etericon.network.SaveStructurePayload;
-import the_end_game.init.item.etericon.network.SetDevModePayload;
-import the_end_game.init.item.etericon.network.SetEditorModePayload;
+import the_end_game.init.multiblock.StructurePayload;
+import the_end_game.init.item.etericon.network.book.CatalogPayload;
+import the_end_game.init.item.etericon.network.book.ClickEntryPayload;
+import the_end_game.init.item.etericon.network.book.ConfirmEntryPayload;
+import the_end_game.init.item.etericon.network.book.OpenBookPayload;
+import the_end_game.init.item.etericon.network.book.OpenEntryPayload;
+import the_end_game.init.item.etericon.network.book.ProgressNoticePayload;
+import the_end_game.init.item.etericon.network.book.ProgressPayload;
+import the_end_game.init.item.etericon.network.dev.DevModePayload;
+import the_end_game.init.item.etericon.network.dev.SaveStructurePayload;
+import the_end_game.init.item.etericon.network.dev.SetDevModePayload;
+import the_end_game.init.item.etericon.network.editor.ConditionCatalogPayload;
+import the_end_game.init.item.etericon.network.editor.EditConditionPayload;
+import the_end_game.init.item.etericon.network.editor.EditorCreateEntryPayload;
+import the_end_game.init.item.etericon.network.editor.MoveEntriesPayload;
+import the_end_game.init.item.etericon.network.editor.EditorEntryActionPayload;
+import the_end_game.init.item.etericon.network.editor.EditorModePayload;
+import the_end_game.init.item.etericon.network.editor.SetEditorModePayload;
+import the_end_game.init.item.theory.research.TheoryCatalogPayload;
 import the_end_game.init.multiblock.MultiblockSaver;
 import the_end_game.init.player_variable.PlayerVariablesApi;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @EventBusSubscriber(modid = Main.MOD_ID)
 public final class NetworkInit {
     private static final Map<UUID, String> SENT_VERSIONS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_ACTION = new ConcurrentHashMap<>();
+    private record Hold(ResourceLocation id, long time) {}
+    private static final Map<UUID, Hold> HOLDS = new ConcurrentHashMap<>();
     private static final long ACTION_COOLDOWN_MS = 150L;
 
     @SubscribeEvent public static void onRegisterPayloads(RegisterPayloadHandlersEvent e) {
         PayloadRegistrar vanilla3x3 = e.registrar("1");
+        vanilla3x3.playToServer(TheoryMove.TYPE, TheoryMove.CODEC, TheoryMove::handle);
+        vanilla3x3.playToClient(TheoryCatalogPayload.TYPE, TheoryCatalogPayload.CODEC, TheoryCatalogPayload::handle);
+        vanilla3x3.playToClient(ConditionCatalogPayload.TYPE, ConditionCatalogPayload.CODEC, ConditionCatalogPayload::handle);
         vanilla3x3.playToClient(CraftBlockedPayload.TYPE, CraftBlockedPayload.STREAM_CODEC, NetworkInit::handleCraftBlocked);
 
         PayloadRegistrar witch = e.registrar("2");
@@ -84,8 +98,9 @@ public final class NetworkInit {
         witch.playToClient(WitchTradeOffersPayload.TYPE, WitchTradeOffersPayload.STREAM_CODEC, NetworkInit::handleTradeOffers);
         witch.playToServer(WitchTradeSelectPayload.TYPE, WitchTradeSelectPayload.STREAM_CODEC, NetworkInit::handleTradeSelect);
 
-        PayloadRegistrar etericon = e.registrar("5");
+        PayloadRegistrar etericon = e.registrar("6");
         etericon.playToClient(OpenBookPayload.TYPE, OpenBookPayload.STREAM_CODEC, NetworkInit::handleClientOpen);
+        etericon.playToClient(StructurePayload.TYPE, StructurePayload.CODEC, StructurePayload::handle);
         etericon.playToClient(CatalogPayload.TYPE, CatalogPayload.STREAM_CODEC, NetworkInit::handleClientCatalog);
         etericon.playToClient(ProgressPayload.TYPE, ProgressPayload.STREAM_CODEC, NetworkInit::handleClientProgress);
         etericon.playToClient(ProgressNoticePayload.TYPE, ProgressNoticePayload.STREAM_CODEC, NetworkInit::handleClientNotice);
@@ -97,8 +112,18 @@ public final class NetworkInit {
         etericon.playToServer(SetDevModePayload.TYPE, SetDevModePayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleSetDevMode(payload, context)));
         etericon.playToServer(SaveStructurePayload.TYPE, SaveStructurePayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleSaveStructure(payload, context)));
         etericon.playToServer(SetEditorModePayload.TYPE, SetEditorModePayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleSetEditorMode(payload, context)));
+        etericon.playToServer(MoveEntriesPayload.TYPE, MoveEntriesPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player) || !allowEditor(player)) return;
+            var result = EtericonEditor.move(player, payload.version(), payload.ids(), payload.dx(), payload.dy());
+            if (!result.ok()) player.displayClientMessage(result.message(), true);
+        }));
         etericon.playToServer(EditorCreateEntryPayload.TYPE, EditorCreateEntryPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleEditorCreate(payload, context)));
         etericon.playToServer(EditorEntryActionPayload.TYPE, EditorEntryActionPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleEditorAction(payload, context)));
+        etericon.playBidirectional(EditConditionPayload.TYPE, EditConditionPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer player) {
+                context.reply(payload.reply(allowEditor(player) ? ConditionEditor.handle(player, payload) : "readonly"));
+            } else if (FMLEnvironment.dist == Dist.CLIENT) ClientPayloadHandler.handleCondition(payload);
+        }));
     }
 
     public static void sendOrders(ServerPlayer player, int containerId, List<WitchOrderView> orders) { PacketDistributor.sendToPlayer(player, new WitchOrderViewsPayload(containerId, List.copyOf(orders))); }
@@ -213,6 +238,8 @@ public final class NetworkInit {
     private static void handleEditorAction(EditorEntryActionPayload payload, IPayloadContext context) {
         if (!(context.player() instanceof ServerPlayer player) || !allowEditor(player)) { return; }
         EtericonEditor.Result result = switch (payload.action()) {
+            case EditorEntryActionPayload.MAP -> EtericonEditor.mapAction(player, payload.entryId(), payload.parentId());
+            case EditorEntryActionPayload.CONFIGURE -> EtericonEditor.configure(player, payload.entryId(), payload.parentId());
             case EditorEntryActionPayload.ADD_PARENT -> EtericonEditor.addParent(player, payload.entryId(), payload.parentId());
             case EditorEntryActionPayload.REMOVE_PARENT -> EtericonEditor.removeParent(player, payload.entryId(), payload.parentId());
             case EditorEntryActionPayload.CLEAR_PARENTS -> EtericonEditor.clearParents(player, payload.entryId());
@@ -245,8 +272,7 @@ public final class NetworkInit {
     public static void open(ServerPlayer player) {
         BookCatalog catalog = BookManager.getOrJavaOnly();
         BookProgress progress = EtericonApi.getProgress(player);
-        progress.setResearchPoints(PlayerVariablesApi.get(player).researchPoint());
-        progress.recalculate(catalog);
+        refreshEntry(player, catalog, progress);
         player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
         String version = BookManager.version();
         String cached = SENT_VERSIONS.get(player.getUUID());
@@ -264,18 +290,21 @@ public final class NetworkInit {
             if (!holdsBook(player)) { continue; }
             PacketDistributor.sendToPlayer(player, new CatalogPayload(version, catalog));
             SENT_VERSIONS.put(player.getUUID(), version);
+            sync(player);
         }
     }
 
     @SubscribeEvent public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         if (e.getEntity() != null) {
             SENT_VERSIONS.remove(e.getEntity().getUUID());
+            HOLDS.remove(e.getEntity().getUUID());
             LAST_ACTION.remove(e.getEntity().getUUID());
         }
     }
 
     @SubscribeEvent public static void onServerStopped(ServerStoppedEvent e) {
         SENT_VERSIONS.clear();
+        HOLDS.clear();
         LAST_ACTION.clear();
     }
 
@@ -294,7 +323,7 @@ public final class NetworkInit {
 
     public static void sync(ServerPlayer player) {
         BookProgress progress = EtericonApi.getProgress(player);
-        progress.setResearchPoints(PlayerVariablesApi.get(player).researchPoint());
+        refreshEntry(player, BookManager.getOrJavaOnly(), progress);
         player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
         PacketDistributor.sendToPlayer(player, new ProgressPayload(progress.toJson().toString()));
     }
@@ -305,35 +334,21 @@ public final class NetworkInit {
         BookEntry entry = catalog.entry(payload.entry());
         if (entry == null) { return; }
         BookProgress progress = EtericonApi.getProgress(player);
-        int research = PlayerVariablesApi.get(player).researchPoint();
-        progress.setResearchPoints(research);
+        refreshEntry(player, catalog, progress);
+        HOLDS.remove(player.getUUID());
+        if (!entry.isVisible(progress) || progress.stateOf(entry) == EntryState.LOCKED) { sync(player); return; }
+        if (EntryAccess.needsHold(entry, progress)) {
+            HOLDS.put(player.getUUID(), new Hold(entry.id(), net.minecraft.Util.getMillis()));
+            return;
+        }
+        progress.begin(entry);
+        sendOpenEntry(player, entry, progress.stateOf(entry));
+    }
+
+    private static void refreshEntry(ServerPlayer player, BookCatalog catalog, BookProgress progress) {
+        progress.setResearchPoints(PlayerVariablesApi.get(player).researchPoint());
+        PlayerRequirements.refresh(player, catalog, progress);
         progress.recalculate(catalog);
-        if (entry.hasStages()) { sync(player); }
-        EntryState state = progress.stateOf(entry);
-        if (state == EntryState.LOCKED) {
-            UnlockCondition.Research cost = EntryAccess.findResearch(entry, progress, research);
-            if (cost != null) {
-                PlayerVariablesApi.addResearch(player, -cost.points());
-                progress.open(entry);
-                progress.recalculate(catalog);
-                player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
-                sendOpenEntry(player, entry, EntryState.OPENED);
-            } else if (progress.requirementsMet(entry) && hasResearch(entry)) {
-                player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8F, 1.0F);
-            }
-            return;
-        }
-        if (state == EntryState.AVAILABLE) {
-            if (entry.hasPreview() || entry.hasStages()) { PacketDistributor.sendToPlayer(player, new OpenEntryPayload(entry.id(), EntryState.AVAILABLE.getSerializedName())); }
-            else {
-                progress.open(entry);
-                progress.recalculate(catalog);
-                player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
-                sendOpenEntry(player, entry, EntryState.OPENED);
-            }
-            return;
-        }
-        PacketDistributor.sendToPlayer(player, new OpenEntryPayload(entry.id(), EntryState.OPENED.getSerializedName()));
     }
 
     private static void handleConfirm(ConfirmEntryPayload payload, IPayloadContext context) {
@@ -342,29 +357,34 @@ public final class NetworkInit {
         BookEntry entry = catalog.entry(payload.entry());
         if (entry == null) { return; }
         BookProgress progress = EtericonApi.getProgress(player);
-        int research = PlayerVariablesApi.get(player).researchPoint();
-        progress.setResearchPoints(research);
-        progress.recalculate(catalog);
-        if (progress.stateOf(entry) != EntryState.AVAILABLE) { return; }
-        if (entry.hasStages()) {
-            if (!EntryAccess.canPayStage(entry, progress, research)) {
+        refreshEntry(player, catalog, progress);
+        if (!entry.isVisible(progress) || progress.stateOf(entry) != EntryState.AVAILABLE) { sync(player); return; }
+        boolean opening = payload.stage() == -1;
+        List<UnlockCondition> conditions;
+        if (opening) {
+            Hold hold = HOLDS.remove(player.getUUID());
+            if (hold == null || !hold.id().equals(entry.id()) || !EntryAccess.needsHold(entry, progress)) { return; }
+            long elapsed = net.minecraft.Util.getMillis() - hold.time();
+            if (elapsed < ConfirmEntryPayload.HOLD_MS - 100 || elapsed > 5000) { return; }
+            conditions = entry.unlocks();
+            progress.begin(entry);
+        } else if (entry.hasStages()) {
+            conditions = EntryAccess.currentStage(entry, progress);
+            if (!progress.finishStage(entry, payload.stage())) {
                 player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8F, 1.0F);
+                sync(player);
                 return;
             }
-            int cost = EntryAccess.researchCost(EntryAccess.currentStage(entry, progress));
-            PlayerVariablesApi.addResearch(player, -cost);
-            progress.setResearchPoints(research - cost);
-            progress.advanceStage(entry.id());
-            progress.recalculate(catalog);
-            player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
-            if (progress.stateOf(entry) == EntryState.OPENED) { sendOpenEntry(player, entry, EntryState.OPENED); }
-            else { sync(player); }
-            return;
+        } else {
+            if (!entry.hasPreview() || !progress.started(entry) || payload.stage() != 0) { return; }
+            progress.open(entry);
+            conditions = List.of();
         }
-        progress.open(entry);
-        progress.recalculate(catalog);
-        player.setData(InitPlayerVariables.ETERICON_PROGRESS, progress);
-        sendOpenEntry(player, entry, EntryState.OPENED);
+        int cost = EntryAccess.researchCost(conditions);
+        if (cost > 0) { PlayerVariablesApi.addResearch(player, -cost); }
+        PlayerRequirements.consumeItems(player, conditions);
+        if (opening) { sendOpenEntry(player, entry, progress.stateOf(entry)); }
+        else { sync(player); }
     }
 
     private static void sendOpenEntry(ServerPlayer player, BookEntry entry, EntryState state) {
@@ -375,12 +395,5 @@ public final class NetworkInit {
     private static boolean holdsBook(ServerPlayer player) {
         Item item = InitItem.ETERICON.get();
         return player.getMainHandItem().is(item) || player.getOffhandItem().is(item);
-    }
-
-    private static boolean hasResearch(BookEntry entry) {
-        for (UnlockCondition condition : entry.unlocks()) {
-            if (condition instanceof UnlockCondition.Research) { return true; }
-        }
-        return false;
     }
 }

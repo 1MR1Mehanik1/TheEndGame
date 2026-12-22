@@ -1,0 +1,6 @@
+{
+  "block": { "blocks": "minecraft:stone" },
+  "chance": 1.0,
+  "min_difficulty": 8,
+  "max_difficulty": 10
+}

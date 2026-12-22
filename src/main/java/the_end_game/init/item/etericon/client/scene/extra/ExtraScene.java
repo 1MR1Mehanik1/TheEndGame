@@ -10,11 +10,11 @@ import the_end_game.Main;
 import the_end_game.init.item.etericon.book.BookElement;
 import the_end_game.init.item.etericon.book.BookPage;
 import the_end_game.init.item.etericon.client.ClientEtericonData;
-import the_end_game.init.item.etericon.client.DevSelection;
-import the_end_game.init.item.etericon.client.EtericonAtlas;
-import the_end_game.init.item.etericon.client.EtericonLayout;
 import the_end_game.init.item.etericon.client.EtericonScreen;
-import the_end_game.init.item.etericon.network.SaveStructurePayload;
+import the_end_game.init.item.etericon.client.dev.DevSelection;
+import the_end_game.init.item.etericon.client.render.EtericonAtlas;
+import the_end_game.init.item.etericon.client.render.EtericonLayout;
+import the_end_game.init.item.etericon.network.dev.SaveStructurePayload;
 
 import java.util.List;
 

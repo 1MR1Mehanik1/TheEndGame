@@ -10,7 +10,7 @@ import the_end_game.init.block.table.Table;
 import the_end_game.init.item.theory.research.TheoryResearchInteraction;
 import the_end_game.handler.witch_secret.trade.WitchTrades;
 import the_end_game.handler.witch_secret.order.WitchOrders;
-import the_end_game.init.item.theory.research.TheoryResearch;
+import the_end_game.init.item.theory.research.TheoryResearchRegistry;
 import the_end_game.init.multiblock.MultiblockReloadListener;
 
 @Mod(Main.MOD_ID)
@@ -24,7 +24,7 @@ public class Main {
         InitBlock.register(modBus);
         InitMenu.register(modBus);
         InitPlayerVariables.register(modBus);
-        TheoryResearch.register();
+        TheoryResearchRegistry.register();
         WitchTrades.register();
         WitchOrders.register();
         MultiblockReloadListener.register();

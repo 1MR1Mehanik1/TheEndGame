@@ -83,7 +83,7 @@ public final class WitchEvents {
             return;
         }
         merchant.setTradingPlayer(player);
-        merchant.openTradingScreen(player, merchant.title(), WitchTrades.displayLevel(reputation));
+        merchant.openTradingScreen(player, merchant.title(), 0);
         if (player.containerMenu instanceof WitchMerchantMenu menu) { WitchOrderManager.send(player, witch, menu.containerId); }
     }
 

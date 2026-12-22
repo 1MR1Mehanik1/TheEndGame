@@ -22,6 +22,7 @@ public class TableTheoriesScreen extends AbstractContainerScreen<TableTheoriesMe
     private static final int PANEL_WIDTH = 210;
     private static final int PANEL_HEIGHT = 276;
 
+    private final TheoryBoard board;
     private float fitScale = 1.0F;
     private int fitX;
     private int fitY;
@@ -29,6 +30,7 @@ public class TableTheoriesScreen extends AbstractContainerScreen<TableTheoriesMe
 
     public TableTheoriesScreen(TableTheoriesMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        board = new TheoryBoard(menu);
         this.imageWidth = 210;
         this.imageHeight = 276;
     }
@@ -58,6 +60,8 @@ public class TableTheoriesScreen extends AbstractContainerScreen<TableTheoriesMe
         this.backgroundDrawn = false;
 
         this.renderTooltip(graphics, mouseX, mouseY);
+        Component tip = board.tooltip(guiMouseX, guiMouseY);
+        if (tip != null) graphics.renderTooltip(font, font.split(tip, 185), mouseX, mouseY);
         this.renderGhostTooltip(graphics, guiMouseX, guiMouseY, mouseX, mouseY);
     }
 
@@ -73,13 +77,14 @@ public class TableTheoriesScreen extends AbstractContainerScreen<TableTheoriesMe
     private int toGuiY(double screenY) { return (int)Math.floor((screenY - this.fitY) / this.fitScale); }
     private boolean isGuiHovering(int x, int y, int width, int height, int mouseX, int mouseY) { return mouseX >= x - 1 && mouseX < x + width + 1 && mouseY >= y - 1 && mouseY < y + height + 1; }
 
-    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) { return super.mouseClicked(this.toGuiX(mouseX), this.toGuiY(mouseY), button); }
-    @Override public boolean mouseReleased(double mouseX, double mouseY, int button) { return super.mouseReleased(this.toGuiX(mouseX), this.toGuiY(mouseY), button); }
-    @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) { return super.mouseDragged(this.toGuiX(mouseX), this.toGuiY(mouseY), button, dragX / this.fitScale, dragY / this.fitScale); }
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) { return board.click(toGuiX(mouseX), toGuiY(mouseY), button, false) || super.mouseClicked(this.toGuiX(mouseX), this.toGuiY(mouseY), button); }
+    @Override public boolean mouseReleased(double mouseX, double mouseY, int button) { board.release(); return super.mouseReleased(this.toGuiX(mouseX), this.toGuiY(mouseY), button); }
+    @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) { return board.click(toGuiX(mouseX), toGuiY(mouseY), button, true) || super.mouseDragged(this.toGuiX(mouseX), this.toGuiY(mouseY), button, dragX / this.fitScale, dragY / this.fitScale); }
 
     @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {}
     @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.blit(TEXTURE, this.leftPos, this.topPos, PANEL_WIDTH, PANEL_HEIGHT, PANEL_U, PANEL_V, PANEL_WIDTH, PANEL_HEIGHT, TEXTURE_WIDTH, TEXTURE_HEIGHT);
+        board.render(graphics, font, mouseX, mouseY);
         renderGhost(graphics, 0, new ItemStack(Items.PAPER));
         renderGhost(graphics, 1, new ItemStack(InitItem.INKWELL.get()));
         renderGhost(graphics, 2, new ItemStack(InitItem.WRITING_FEATHER.get()));

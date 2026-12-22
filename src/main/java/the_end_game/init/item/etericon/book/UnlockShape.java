@@ -30,12 +30,4 @@ public enum UnlockShape implements StringRepresentable {
         }
         return CIRCLE;
     }
-
-    public static UnlockShape forUnlock(UnlockCondition condition) {
-        if (condition instanceof UnlockCondition.Research) { return CIRCLE; }
-        if (condition instanceof UnlockCondition.Theory) { return SQUARE; }
-        if (condition instanceof UnlockCondition.Craft) { return STAR4; }
-        if (condition instanceof UnlockCondition.Study) { return PENTAGON; }
-        return STAR8;
-    }
 }

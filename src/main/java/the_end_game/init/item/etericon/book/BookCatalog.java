@@ -11,8 +11,11 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 
 public final class BookCatalog {
+    private final Set<ResourceLocation> advancementIds = new HashSet<>();
     private final Map<ResourceLocation, BookChapter> chapters;
     private final Map<ResourceLocation, BookEntry> entries;
     private final Map<ResourceLocation, BookPage> pages;
@@ -21,6 +24,22 @@ public final class BookCatalog {
         this.chapters = Collections.unmodifiableMap(new LinkedHashMap<>(chapters));
         this.entries = Collections.unmodifiableMap(new LinkedHashMap<>(entries));
         this.pages = Collections.unmodifiableMap(new LinkedHashMap<>(pages));
+        chapters.values().forEach(chapter -> collectAdvancements(chapter.unlocks()));
+        for (BookEntry entry : entries.values()) {
+            collectAdvancements(entry.unlocks());
+            collectAdvancements(entry.hiddenUntil());
+            entry.stages().forEach(this::collectAdvancements);
+        }
+    }
+
+    private void collectAdvancements(List<UnlockCondition> conditions) {
+        for (UnlockCondition condition : conditions) {
+            if (condition instanceof UnlockCondition.Advancement goal) { advancementIds.add(goal.advancement()); }
+        }
+    }
+
+    public Set<ResourceLocation> advancementIds() {
+        return Collections.unmodifiableSet(advancementIds);
     }
 
     public static BookCatalog empty() { return new BookCatalog(Map.of(), Map.of(), Map.of()); }

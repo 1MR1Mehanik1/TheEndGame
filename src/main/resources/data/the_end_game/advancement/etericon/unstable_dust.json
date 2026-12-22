@@ -1,0 +1,14 @@
+{
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#the_end_game:unstable_dust"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -8,6 +8,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import the_end_game.init.item.etericon.book.condition.EntryAccess;
+import the_end_game.init.item.etericon.book.data.BookJson;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,11 +17,14 @@ import java.util.List;
 import java.util.Map;
 
 public final class BookEntry {
+    public static final int MAP_LIMIT = 640;
     private final ResourceLocation id;
     private final ResourceLocation chapter;
     private final Component title;
     private final Component tooltip;
     private final UnlockShape shape;
+    private final StageFill stageFill;
+    private final Map<ResourceLocation, Integer> requiredStages;
     private final float x;
     private final float y;
     private final List<ResourceLocation> requires;
@@ -31,6 +36,7 @@ public final class BookEntry {
     private final List<BookPage> availablePages;
     private final List<BookPage> openedPages;
     private final List<List<UnlockCondition>> stages;
+    private final List<List<BookPage>> stagePages;
     private final List<UnlockCondition> hiddenUntil;
 
     public BookEntry(ResourceLocation id, ResourceLocation chapter, Component title, Component tooltip, UnlockShape shape, float x, float y,
@@ -45,6 +51,41 @@ public final class BookEntry {
             boolean startUnlocked, EntryVisibility visibility, BookIcon icon,
             List<BookPage> pages, List<BookPage> availablePages, List<BookPage> openedPages,
             List<List<UnlockCondition>> stages, List<UnlockCondition> hiddenUntil) {
+        this(id, chapter, title, tooltip, shape, x, y, requires, unlocks, startUnlocked, visibility, icon,
+                pages, availablePages, openedPages, stages, hiddenUntil, List.of());
+    }
+
+    public BookEntry(ResourceLocation id, ResourceLocation chapter, Component title, Component tooltip, UnlockShape shape, float x, float y,
+            List<ResourceLocation> requires, List<UnlockCondition> unlocks,
+            boolean startUnlocked, EntryVisibility visibility, BookIcon icon,
+            List<BookPage> pages, List<BookPage> availablePages, List<BookPage> openedPages,
+            List<List<UnlockCondition>> stages, List<UnlockCondition> hiddenUntil, List<List<BookPage>> stagePages) {
+        this(id, chapter, title, tooltip, shape, x, y, requires, unlocks, startUnlocked, visibility, icon,
+                pages, availablePages, openedPages, stages, hiddenUntil, stagePages, StageFill.BOTTOM_UP);
+    }
+
+    public BookEntry(ResourceLocation id, ResourceLocation chapter, Component title, Component tooltip, UnlockShape shape, float x, float y,
+            List<ResourceLocation> requires, List<UnlockCondition> unlocks,
+            boolean startUnlocked, EntryVisibility visibility, BookIcon icon,
+            List<BookPage> pages, List<BookPage> availablePages, List<BookPage> openedPages,
+            List<List<UnlockCondition>> stages, List<UnlockCondition> hiddenUntil, List<List<BookPage>> stagePages, StageFill stageFill) {
+        this(id, chapter, title, tooltip, shape, x, y, requires, unlocks, startUnlocked, visibility, icon,
+                pages, availablePages, openedPages, stages, hiddenUntil, stagePages, stageFill, Map.of());
+    }
+
+    public BookEntry(ResourceLocation id, ResourceLocation chapter, Component title, Component tooltip, UnlockShape shape, float x, float y,
+            List<ResourceLocation> requires, List<UnlockCondition> unlocks,
+            boolean startUnlocked, EntryVisibility visibility, BookIcon icon,
+            List<BookPage> pages, List<BookPage> availablePages, List<BookPage> openedPages,
+            List<List<UnlockCondition>> stages, List<UnlockCondition> hiddenUntil, List<List<BookPage>> stagePages, StageFill stageFill,
+            Map<ResourceLocation, Integer> requiredStages) {
+        var thresholds = new java.util.LinkedHashMap<ResourceLocation, Integer>();
+        for (var parent : requires) {
+            int stage = requiredStages.getOrDefault(parent, 0);
+            if (stage > 0) thresholds.put(parent, stage);
+        }
+        this.requiredStages = Map.copyOf(thresholds);
+        this.stageFill = stageFill == null ? StageFill.BOTTOM_UP : stageFill;
         this.id = id;
         this.chapter = chapter;
         this.title = title == null ? Component.literal(id.toString()) : title;
@@ -61,6 +102,11 @@ public final class BookEntry {
         this.availablePages = List.copyOf(availablePages);
         this.openedPages = List.copyOf(openedPages);
         this.stages = copyStages(stages);
+        List<List<BookPage>> grouped = new ArrayList<>();
+        for (int i = 0; i < stages.size(); i++) {
+            grouped.add(i < stagePages.size() ? List.copyOf(stagePages.get(i)) : List.of());
+        }
+        this.stagePages = List.copyOf(grouped);
         this.hiddenUntil = List.copyOf(hiddenUntil);
     }
 
@@ -74,6 +120,15 @@ public final class BookEntry {
     public ResourceLocation chapter() { return this.chapter; }
     public Component title() { return this.title; }
     public Component tooltip() { return this.tooltip; }
+    public int requiredStage(ResourceLocation parent) { return requiredStages.getOrDefault(parent, 0); }
+    public Map<ResourceLocation, Integer> requiredStages() { return requiredStages; }
+
+    public BookEntry moved(float dx, float dy) {
+        return new BookEntry(id, chapter, title, tooltip, shape, x + dx, y + dy, requires, unlocks, startUnlocked,
+                visibility, icon, pages, availablePages, openedPages, stages, hiddenUntil, stagePages, stageFill, requiredStages);
+    }
+
+    public StageFill stageFill() { return stageFill; }
     public UnlockShape shape() { return this.shape; }
     public float x() { return this.x; }
     public float y() { return this.y; }
@@ -93,6 +148,20 @@ public final class BookEntry {
     public List<UnlockCondition> hiddenUntil() { return this.hiddenUntil; }
     public boolean hasStages() { return !this.stages.isEmpty(); }
 
+    public List<List<BookPage>> stagePages() { return stagePages; }
+
+    public List<BookPage> visiblePages(BookProgress progress) {
+        EntryState state = progress.stateOf(this);
+        if (state == EntryState.LOCKED || EntryAccess.needsHold(this, progress)) { return List.of(); }
+        if (!hasStages()) { return pagesFor(state); }
+        List<BookPage> result = new ArrayList<>(pages);
+        result.addAll(availablePages);
+        int limit = state == EntryState.OPENED ? stages.size() : Math.min(stages.size(), progress.stageOf(this) + 1);
+        for (int i = 0; i < limit; i++) { result.addAll(stagePages.get(i)); }
+        if (state == EntryState.OPENED) { result.addAll(openedPages); }
+        return result;
+    }
+
     public List<BookPage> pagesFor(EntryState state) {
         if (state == EntryState.AVAILABLE && this.hasPreview()) { return this.availablePages; }
         if (state == EntryState.OPENED && !this.openedPages.isEmpty()) { return this.openedPages; }
@@ -106,12 +175,22 @@ public final class BookEntry {
         json.add("title", BookJson.componentToJson(this.title, provider));
         if (!this.tooltip.getString().isEmpty()) { json.add("tooltip", BookJson.componentToJson(this.tooltip, provider)); }
         json.addProperty("chapter", this.chapter.toString());
+        if (stageFill != StageFill.BOTTOM_UP) json.addProperty("stage_fill", stageFill.id());
         json.addProperty("shape", this.shape.getSerializedName());
         json.addProperty("x", this.x);
         json.addProperty("y", this.y);
         if (!this.requires.isEmpty()) {
             JsonArray array = new JsonArray();
-            for (ResourceLocation required : this.requires) { array.add(required.toString()); }
+            for (ResourceLocation required : this.requires) {
+                if (requiredStage(required) == 0) {
+                    array.add(required.toString());
+                } else {
+                    JsonObject dependency = new JsonObject();
+                    dependency.addProperty("id", required.toString());
+                    dependency.addProperty("stage", requiredStage(required));
+                    array.add(dependency);
+                }
+            }
             json.add("requires", array);
         }
         if (!this.unlocks.isEmpty()) {
@@ -126,22 +205,25 @@ public final class BookEntry {
             for (UnlockCondition condition : this.hiddenUntil) { array.add(condition.toJson()); }
             json.add("hidden_until", array);
         }
-        if (!this.stages.isEmpty()) {
-            JsonArray stagesJson = new JsonArray();
-            for (List<UnlockCondition> stage : this.stages) {
-                JsonObject stageJson = new JsonObject();
-                JsonArray conditionsJson = new JsonArray();
-                for (UnlockCondition condition : stage) { conditionsJson.add(condition.toJson()); }
-                stageJson.add("conditions", conditionsJson);
-                stagesJson.add(stageJson);
-            }
-            json.add("stages", stagesJson);
-        }
+        if (!stages.isEmpty()) { json.add("stages", stagesToJson(provider)); }
         json.add("icon", this.icon.toJson());
         writePages(json, "pages", this.pages, provider);
         writePages(json, "available_pages", this.availablePages, provider);
         writePages(json, "opened_pages", this.openedPages, provider);
         return json;
+    }
+
+    JsonArray stagesToJson(HolderLookup.Provider provider) {
+        JsonArray result = new JsonArray();
+        for (int i = 0; i < stages.size(); i++) {
+            JsonObject stage = new JsonObject();
+            JsonArray conditions = new JsonArray();
+            for (UnlockCondition condition : stages.get(i)) { conditions.add(condition.toJson()); }
+            stage.add("conditions", conditions);
+            writePages(stage, "pages", stagePages.get(i), provider);
+            result.add(stage);
+        }
+        return result;
     }
 
     private static void writePages(JsonObject json, String key, List<BookPage> pages, HolderLookup.Provider provider) {
@@ -164,11 +246,17 @@ public final class BookEntry {
                 }
             }
         }
-        UnlockShape shape = json.has("shape") ? UnlockShape.byName(json.get("shape").getAsString()) : unlocks.isEmpty() ? UnlockShape.CIRCLE : UnlockShape.forUnlock(unlocks.get(0));
+        UnlockShape shape = json.has("shape") ? UnlockShape.byName(json.get("shape").getAsString()) : UnlockShape.CIRCLE;
         List<ResourceLocation> requires = new ArrayList<>();
+        Map<ResourceLocation, Integer> thresholds = new java.util.LinkedHashMap<>();
         if (json.has("requires") && json.get("requires").isJsonArray()) {
             for (JsonElement element : json.getAsJsonArray("requires")) {
-                ResourceLocation required = ResourceLocation.tryParse(element.getAsString());
+                JsonObject dependency = element.isJsonObject() ? element.getAsJsonObject() : null;
+                if (dependency != null && !dependency.has("id")) continue;
+                ResourceLocation required = ResourceLocation.tryParse(dependency == null ? element.getAsString() : dependency.get("id").getAsString());
+                if (required != null && dependency != null && dependency.has("stage")) {
+                    thresholds.put(required, dependency.get("stage").getAsInt());
+                }
                 if (required != null) { requires.add(required); }
             }
         }
@@ -189,8 +277,20 @@ public final class BookEntry {
                 readPages(json.get("available_pages"), pages, provider),
                 readPages(json.get("opened_pages"), pages, provider),
                 readStages(json.get("stages")),
-                readConditions(json.get("hidden_until"))
+                readConditions(json.get("hidden_until")),
+                readStagePages(json.get("stages"), pages, provider),
+                json.has("stage_fill") ? StageFill.byName(json.get("stage_fill").getAsString()) : StageFill.BOTTOM_UP, thresholds
         );
+    }
+
+    private static List<List<BookPage>> readStagePages(JsonElement element, Map<ResourceLocation, BookPage> pages, HolderLookup.Provider provider) {
+        List<List<BookPage>> result = new ArrayList<>();
+        if (element != null && element.isJsonArray()) {
+            for (JsonElement stage : element.getAsJsonArray()) {
+                if (stage.isJsonObject()) { result.add(readPages(stage.getAsJsonObject().get("pages"), pages, provider)); }
+            }
+        }
+        return result;
     }
 
     private static List<List<UnlockCondition>> readStages(JsonElement element) {
@@ -220,7 +320,9 @@ public final class BookEntry {
         if (element == null || !element.isJsonArray()) { return result; }
         for (JsonElement child : element.getAsJsonArray()) {
             if (child.isJsonObject()) {
-                result.add(BookPage.fromJson(child.getAsJsonObject(), provider));
+                JsonObject page = child.getAsJsonObject();
+                ResourceLocation pageId = page.has("id") ? ResourceLocation.tryParse(page.get("id").getAsString()) : null;
+                result.add(BookPage.fromJson(page, provider, pageId));
             } else if (child.isJsonPrimitive()) {
                 ResourceLocation id = ResourceLocation.tryParse(child.getAsString());
                 if (id != null) {
@@ -242,6 +344,7 @@ public final class BookEntry {
         private Component title;
         private Component tooltip;
         private UnlockShape shape;
+        private StageFill stageFill = StageFill.BOTTOM_UP;
         private float x = 136.0F;
         private float y = 90.0F;
         private final List<ResourceLocation> requires = new ArrayList<>();
@@ -253,6 +356,7 @@ public final class BookEntry {
         private final List<BookPage> availablePages = new ArrayList<>();
         private final List<BookPage> openedPages = new ArrayList<>();
         private final List<List<UnlockCondition>> stages = new ArrayList<>();
+        private final List<List<BookPage>> stagePages = new ArrayList<>();
         private final List<UnlockCondition> hiddenUntil = new ArrayList<>();
 
         private Builder(ResourceLocation id) { this.id = id; }
@@ -269,6 +373,11 @@ public final class BookEntry {
 
         public Builder tooltip(Component tooltip) {
             this.tooltip = tooltip;
+            return this;
+        }
+
+        public Builder stageFill(StageFill fill) {
+            this.stageFill = fill;
             return this;
         }
 
@@ -324,9 +433,12 @@ public final class BookEntry {
         }
 
         public Builder stage(UnlockCondition... conditions) {
-            List<UnlockCondition> stage = new ArrayList<>();
-            Collections.addAll(stage, conditions);
-            this.stages.add(stage);
+            return stage(List.of(), conditions);
+        }
+
+        public Builder stage(List<BookPage> pages, UnlockCondition... conditions) {
+            this.stagePages.add(List.copyOf(pages));
+            this.stages.add(List.of(conditions));
             return this;
         }
 
@@ -337,7 +449,7 @@ public final class BookEntry {
 
         public BookEntry build() {
             if (this.chapter == null) { throw new IllegalStateException("Entry " + this.id + " has no chapter"); }
-            UnlockShape resolved = this.shape != null ? this.shape : this.unlocks.isEmpty() ? UnlockShape.CIRCLE : UnlockShape.forUnlock(this.unlocks.get(0));
+            UnlockShape resolved = this.shape != null ? this.shape : UnlockShape.CIRCLE;
             return new BookEntry(
                     this.id,
                     this.chapter,
@@ -355,7 +467,9 @@ public final class BookEntry {
                     this.availablePages,
                     this.openedPages,
                     this.stages,
-                    this.hiddenUntil
+                    this.hiddenUntil,
+                    this.stagePages,
+                    this.stageFill
             );
         }
     }

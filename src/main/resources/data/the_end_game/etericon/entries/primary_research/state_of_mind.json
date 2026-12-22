@@ -1,0 +1,86 @@
+{
+  "title": {
+    "translate": "etericon.teg.primary.state_of_mind.title"
+  },
+  "tooltip": {
+    "translate": "etericon.teg.primary.state_of_mind.tooltip"
+  },
+  "chapter": "the_end_game:primary_research",
+  "x": 0,
+  "y": -104,
+  "requires": [
+    "the_end_game:primary_research/theory_table"
+  ],
+  "shape": "circle",
+  "icon": {
+    "item": "minecraft:experience_bottle",
+    "width": 16,
+    "height": 16
+  },
+  "pages": [
+    {
+      "left": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.state_of_mind.left"
+          },
+          "scale": 0.78,
+          "center": true,
+          "gap": 4
+        },
+        {
+          "type": "image",
+          "image": {
+            "item": "minecraft:writable_book",
+            "width": 24,
+            "height": 24
+          },
+          "x": 46,
+          "y": 22
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.state_of_mind.left_text"
+          },
+          "scale": 0.62,
+          "center": false,
+          "gap": 4,
+          "y": 54
+        }
+      ],
+      "right": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.state_of_mind.right"
+          },
+          "scale": 0.78,
+          "center": true,
+          "gap": 4
+        },
+        {
+          "type": "image",
+          "image": {
+            "item": "minecraft:feather",
+            "width": 24,
+            "height": 24
+          },
+          "x": 46,
+          "y": 22
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.state_of_mind.right_text"
+          },
+          "scale": 0.62,
+          "center": false,
+          "gap": 4,
+          "y": 54
+        }
+      ]
+    }
+  ]
+}

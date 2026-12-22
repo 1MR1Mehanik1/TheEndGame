@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "the_end_game:unstable_dust",
+      "required": false
+    }
+  ]
+}

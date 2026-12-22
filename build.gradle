@@ -140,9 +140,25 @@ dependencies {
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 
+tasks.register('theorySelfTest', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'the_end_game.init.item.theory.research.TheoryResearchSelfTest'
+}
+
 tasks.register('etericonSelfTest', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'the_end_game.init.item.etericon.book.BookProgressSelfTest'
+}
+
+tasks.register('puzzleSelfTest', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'the_end_game.init.block.table_theories.gui.TheoryPuzzleSelfTest'
+}
+
+tasks.register('modSelfTest') {
+    group = 'verification'
+    description = 'Run Etericon, theory and puzzle self-tests.'
+    dependsOn 'etericonSelfTest', 'theorySelfTest', 'puzzleSelfTest'
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

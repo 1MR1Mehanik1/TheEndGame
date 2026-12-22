@@ -7,7 +7,6 @@ import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
-import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentPredicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -52,13 +51,6 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
 
     public static float refuseChance(int reputation) { return reputation < 0 ? Math.min(0.5F, -reputation / 100.0F) : 0.0F; }
 
-    public static int displayLevel(int reputation) {
-        if (reputation < 0) { return 0; }
-        int level = 0;
-        for (Level entry : data.levels()) { if (reputation >= entry.minReputation()) { level = entry.tradeLevel(); } }
-        return level;
-    }
-
     public static float markup(int reputation) {
         if (reputation >= 0) { return MARKUP_BASE; }
         double maximum = -PlayerVariables.MIN_WITCHY_REPUTATION;
@@ -76,22 +68,24 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
         WitchTradeOffers offers = new WitchTradeOffers();
         float markup = markup(reputation) * (amulet ? 1.0F : NO_AMULET_MARKUP);
         for (Level level : data.levels()) {
-            boolean active = reputation < 0 ? level.minReputation() == 0 : reputation >= level.minReputation();
-            if (!active || level.patterns().isEmpty()) { continue; }
+            if (!level.range().contains(reputation) || level.patterns().isEmpty()) { continue; }
             int patternIndex = patternIndex(witch, level);
             Pattern pattern = level.patterns().get(patternIndex);
             List<Trade> trades = pattern.trades();
             for (int tradeIndex = 0; tradeIndex < trades.size(); tradeIndex++) {
                 Trade trade = trades.get(tradeIndex);
                 if (!trade.isAvailable(reputation, amulet)) { continue; }
-                if (!amulet && data.amuletRequired().contains(BuiltInRegistries.ITEM.getKey(trade.result().item().value()))) { continue; }
-                List<WitchTradeCost> costs = new ArrayList<>();
-                for (WitchTradeCost cost : trade.items()) { costs.add(marked(cost, markup)); }
-                if (costs.isEmpty()) { continue; }
                 String key = usesKey(level, patternIndex, tradeIndex);
+                var uuid = witch.getUUID();
+                var random = RandomSource.create(uuid.getMostSignificantBits() ^ uuid.getLeastSignificantBits() ^ key.hashCode());
+                var output = trade.result().roll(random);
+                if (!amulet && data.amuletRequired().contains(BuiltInRegistries.ITEM.getKey(output.item().value()))) continue;
+                var result = new WitchTradeResult(output.item(), output.count(), output.components().asPatch());
+                List<WitchTradeCost> costs = new ArrayList<>();
+                for (TradeSlot slot : trade.items()) costs.add(marked(slot.roll(random), markup));
                 int used = Math.min(witch.getPersistentData().getInt(key), trade.maxUses());
-                ReputationCost reputationCost = trade.reputationCost().orElseGet(() -> fallbackCost(trade.result().itemStack()));
-                WitchTradeOffer offer = new WitchTradeOffer(costs, List.of(trade.result()), used, trade.maxUses(), Optional.of(key), Optional.of(reputationCost));
+                ReputationCost reputationCost = trade.reputationCost().orElseGet(() -> fallbackCost(result.itemStack()));
+                WitchTradeOffer offer = new WitchTradeOffer(costs, List.of(result), used, trade.maxUses(), Optional.of(key), Optional.of(reputationCost));
                 offers.add(offer);
             }
         }
@@ -102,7 +96,7 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
         witch.getPersistentData().putInt(key, uses);
     }
 
-    private static String usesKey(Level level, int patternIndex, int tradeIndex) { return "the_end_game.trade_uses_" + level.minReputation() + "_" + patternIndex + "_" + tradeIndex; }
+    private static String usesKey(Level level, int patternIndex, int tradeIndex) { return "the_end_game.trade_uses_" + level.range().key() + "_" + patternIndex + "_" + tradeIndex; }
 
     private static WitchTradeCost marked(WitchTradeCost cost, float markup) {
         int marked = Math.max(1, Math.round(cost.count() * markup));
@@ -112,7 +106,7 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
 
     private static int patternIndex(Witch witch, Level level) {
         CompoundTag data = witch.getPersistentData();
-        String key = "the_end_game.trade_pattern_" + level.minReputation();
+        String key = "the_end_game.trade_pattern_" + level.range().key();
         int size = level.patterns().size();
         if (data.contains(key)) {
             int index = data.getInt(key);
@@ -125,31 +119,28 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
 
     @Override protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager resourceManager, ProfilerFiller profiler) {
         if (objects.isEmpty()) { return; }
-        Map<Integer, Integer> tradeLevels = new TreeMap<>();
-        Map<Integer, List<Pattern>> patternsByLevel = new TreeMap<>();
+        Map<ReputationRange, List<Pattern>> patternsByLevel = new TreeMap<>();
         List<ResourceLocation> amuletRequired = new ArrayList<>();
         List<ResourceLocation> sources = new ArrayList<>(objects.keySet());
         sources.sort(Comparator.comparing(ResourceLocation::toString));
         for (ResourceLocation source : sources) {
             try {
-                readFile(source, objects.get(source), tradeLevels, patternsByLevel, amuletRequired);
+                readFile(source, objects.get(source), patternsByLevel, amuletRequired);
             } catch (RuntimeException exception) {
                 LOGGER.error("Failed to load witch trades {}", source, exception);
             }
         }
-        patternsByLevel.computeIfAbsent(0, key -> new ArrayList<>()).add(codePattern());
-        tradeLevels.putIfAbsent(0, 0);
+        var base = new ReputationRange(PlayerVariables.MIN_WITCHY_REPUTATION, PlayerVariables.MAX_WITCHY_REPUTATION);
+        patternsByLevel.computeIfAbsent(base, key -> new ArrayList<>()).add(codePattern());
         List<Level> levels = new ArrayList<>();
-        for (Map.Entry<Integer, List<Pattern>> entry : patternsByLevel.entrySet()) {
-            levels.add(new Level(entry.getKey(), tradeLevels.get(entry.getKey()), List.copyOf(entry.getValue())));
-        }
+        patternsByLevel.forEach((range, patterns) -> levels.add(new Level(range, List.copyOf(patterns))));
         if (!levels.isEmpty()) {
             data = new Data(List.copyOf(levels), List.copyOf(amuletRequired));
             LOGGER.info("Loaded {} witch trade levels from {} files", levels.size(), sources.size());
         }
     }
 
-    private void readFile(ResourceLocation source, JsonElement element, Map<Integer, Integer> tradeLevels, Map<Integer, List<Pattern>> patternsByLevel, List<ResourceLocation> amuletRequired) {
+    private void readFile(ResourceLocation source, JsonElement element, Map<ReputationRange, List<Pattern>> patternsByLevel, List<ResourceLocation> amuletRequired) {
         if (!element.isJsonObject()) {
             LOGGER.error("Witch trade file {} must be a JSON object", source);
             return;
@@ -171,8 +162,11 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
         }
         for (JsonElement levelElement : GsonHelper.getAsJsonArray(root, "levels")) {
             JsonObject levelObject = levelElement.getAsJsonObject();
-            int minReputation = GsonHelper.getAsInt(levelObject, "min_reputation");
-            int tradeLevel = GsonHelper.getAsInt(levelObject, "trade_level");
+            var range = ReputationRange.fromJson(levelObject);
+            if (range.min() > range.max()) {
+                LOGGER.warn("Invalid witch reputation range {} in {}", range, source);
+                continue;
+            }
             List<Pattern> patterns = new ArrayList<>();
             if (levelObject.has("patterns")) {
                 for (JsonElement patternElement : levelObject.getAsJsonArray("patterns")) {
@@ -184,9 +178,7 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
                 if (!trades.isEmpty()) { patterns.add(new Pattern(List.copyOf(trades))); }
             }
             if (patterns.isEmpty()) { continue; }
-            Integer previous = tradeLevels.putIfAbsent(minReputation, tradeLevel);
-            if (previous != null && previous != tradeLevel) { LOGGER.warn("Witch trades declare min_reputation {} with trade_level {} and {}, keeping {}", minReputation, previous, tradeLevel, previous); }
-            patternsByLevel.computeIfAbsent(minReputation, key -> new ArrayList<>()).addAll(patterns);
+            patternsByLevel.computeIfAbsent(range, key -> new ArrayList<>()).addAll(patterns);
         }
     }
 
@@ -205,9 +197,9 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
             LOGGER.error("Witch trade in {} has no items", source);
             return null;
         }
-        List<WitchTradeCost> items = new ArrayList<>();
+        List<TradeSlot> items = new ArrayList<>();
         for (JsonElement itemElement : GsonHelper.getAsJsonArray(object, "items")) {
-            WitchTradeCost cost = parseCost(source, itemElement.getAsJsonObject());
+            TradeSlot cost = parseSlot(source, itemElement.getAsJsonObject());
             if (cost == null) { return null; }
             items.add(cost);
         }
@@ -219,7 +211,7 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
             LOGGER.error("Witch trade in {} has no result", source);
             return null;
         }
-        WitchTradeResult result = parseResult(source, GsonHelper.getAsJsonObject(object, "result"));
+        TradeSlot result = parseSlot(source, GsonHelper.getAsJsonObject(object, "result"));
         if (result == null) { return null; }
         TradeType type = parseType(source, object);
         if (type == null) { return null; }
@@ -242,20 +234,42 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
         return Optional.of(new ReputationCost(value, value));
     }
 
-    private WitchTradeCost parseCost(ResourceLocation source, JsonObject object) {
-        Item item = parseItem(source, object);
-        if (item == null) { return null; }
-        DataComponentPredicate predicate = parsePredicate(source, object);
-        if (predicate == null) { return null; }
-        return new WitchTradeCost(BuiltInRegistries.ITEM.wrapAsHolder(item), GsonHelper.getAsInt(object, "count", 1), predicate);
+    TradeSlot parseSlot(ResourceLocation source, JsonObject object) {
+        try {
+            List<Choice> choices = new ArrayList<>();
+            if (object.has("options")) {
+                for (var option : GsonHelper.getAsJsonArray(object, "options")) {
+                    choices.add(parseChoice(source, option.getAsJsonObject()));
+                }
+            } else {
+                choices.add(parseChoice(source, object));
+            }
+            if (choices.isEmpty()) throw new IllegalArgumentException("Empty item options");
+            return new TradeSlot(List.copyOf(choices));
+        } catch (RuntimeException invalid) {
+            LOGGER.error("Invalid witch trade slot in {}: {}", source, invalid.getMessage());
+            return null;
+        }
     }
 
-    private WitchTradeResult parseResult(ResourceLocation source, JsonObject object) {
+    private Choice parseChoice(ResourceLocation source, JsonObject object) {
         Item item = parseItem(source, object);
-        if (item == null) { return null; }
+        if (item == null) throw new IllegalArgumentException("Unknown item");
         DataComponentPredicate predicate = parsePredicate(source, object);
-        if (predicate == null) { return null; }
-        return new WitchTradeResult(BuiltInRegistries.ITEM.wrapAsHolder(item), GsonHelper.getAsInt(object, "count", 1), predicate.asPatch());
+        if (predicate == null) throw new IllegalArgumentException("Invalid item components");
+        int min, max;
+        if (object.has("count") && object.get("count").isJsonArray()) {
+            var counts = object.getAsJsonArray("count");
+            if (counts.size() != 2) throw new IllegalArgumentException("Expected two count bounds");
+            min = counts.get(0).getAsBigDecimal().intValueExact();
+            max = counts.get(1).getAsBigDecimal().intValueExact();
+        } else {
+            min = max = object.has("count") ? object.get("count").getAsBigDecimal().intValueExact() : 1;
+        }
+        if (min < 1 || min > max || max > 99) throw new IllegalArgumentException("Invalid item count range");
+        var cost = new WitchTradeCost(BuiltInRegistries.ITEM.wrapAsHolder(item), min, predicate);
+        int limit = cost.itemStack().getMaxStackSize();
+        return new Choice(cost.withCount(Math.min(min, limit)), Math.min(max, limit));
     }
 
     private Item parseItem(ResourceLocation source, JsonObject object) {
@@ -309,8 +323,8 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
         Item costItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse(costId));
         Item resultItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse(resultId));
         WitchTradeCost cost = new WitchTradeCost(BuiltInRegistries.ITEM.wrapAsHolder(costItem), costCount, DataComponentPredicate.EMPTY);
-        WitchTradeResult result = new WitchTradeResult(BuiltInRegistries.ITEM.wrapAsHolder(resultItem), resultCount, DataComponentPatch.EMPTY);
-        return new Trade(type, OptionalInt.of(minReputation), OptionalInt.of(maxReputation), Optional.empty(), List.of(cost), result, maxUses);
+        WitchTradeCost result = new WitchTradeCost(BuiltInRegistries.ITEM.wrapAsHolder(resultItem), resultCount, DataComponentPredicate.EMPTY);
+        return new Trade(type, OptionalInt.of(minReputation), OptionalInt.of(maxReputation), Optional.empty(), List.of(TradeSlot.fixed(cost)), TradeSlot.fixed(result), maxUses);
     }
 
     public enum TradeType { COMMON, REPUTATION, PRECIOUS }
@@ -325,7 +339,21 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
         return new ReputationCost(base, base + 1);
     }
 
-    public record Trade(TradeType type, OptionalInt minReputation, OptionalInt maxReputation, Optional<ReputationCost> reputationCost, List<WitchTradeCost> items, WitchTradeResult result, int maxUses) {
+    public record Choice(WitchTradeCost base, int max) {}
+
+    public record TradeSlot(List<Choice> options) {
+        static TradeSlot fixed(WitchTradeCost stack) {
+            return new TradeSlot(List.of(new Choice(stack, stack.count())));
+        }
+
+        WitchTradeCost roll(RandomSource random) {
+            var choice = options.size() == 1 ? options.getFirst() : options.get(random.nextInt(options.size()));
+            var base = choice.base();
+            return base.count() == choice.max() ? base : base.withCount(random.nextIntBetweenInclusive(base.count(), choice.max()));
+        }
+    }
+
+    public record Trade(TradeType type, OptionalInt minReputation, OptionalInt maxReputation, Optional<ReputationCost> reputationCost, List<TradeSlot> items, TradeSlot result, int maxUses) {
         public boolean isAvailable(int reputation, boolean amulet) {
             if (this.type == TradeType.PRECIOUS && !amulet) { return false; }
             if (this.minReputation.isPresent() && reputation < this.minReputation.getAsInt()) { return false; }
@@ -337,7 +365,30 @@ public final class WitchTrades extends SimpleJsonResourceReloadListener {
         public int roll(RandomSource random) { return this.min == this.max ? this.min : this.min + random.nextInt(this.max - this.min + 1); }
     }
     public record Pattern(List<Trade> trades) {}
-    public record Level(int minReputation, int tradeLevel, List<Pattern> patterns) {}
+    public record ReputationRange(int min, int max) implements Comparable<ReputationRange> {
+        static ReputationRange fromJson(JsonObject level) {
+            int min = GsonHelper.getAsInt(level, "min_reputation");
+            int max = GsonHelper.getAsInt(level, "max_reputation", PlayerVariables.MAX_WITCHY_REPUTATION);
+            if (!level.has("max_reputation") && min == 0) min = PlayerVariables.MIN_WITCHY_REPUTATION;
+            return new ReputationRange(min, max);
+        }
+
+        public boolean contains(int reputation) { return reputation >= min && reputation <= max; }
+
+        String key() {
+            if (max == PlayerVariables.MAX_WITCHY_REPUTATION) {
+                if (min == PlayerVariables.MIN_WITCHY_REPUTATION) return "0";
+                if (min > 0) return Integer.toString(min);
+            }
+            return min + "to" + max;
+        }
+
+        @Override public int compareTo(ReputationRange other) {
+            return min == other.min ? Integer.compare(max, other.max) : Integer.compare(min, other.min);
+        }
+    }
+
+    public record Level(ReputationRange range, List<Pattern> patterns) {}
     public record OfferBundle(WitchTradeOffers offers) {}
 
     private record Data(List<Level> levels, List<ResourceLocation> amuletRequired) {}

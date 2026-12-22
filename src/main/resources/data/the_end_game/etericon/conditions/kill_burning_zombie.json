@@ -1,0 +1,7 @@
+{
+  "action": "kill",
+  "entity": {
+    "type": "minecraft:zombie",
+    "flags": { "is_on_fire": true }
+  }
+}

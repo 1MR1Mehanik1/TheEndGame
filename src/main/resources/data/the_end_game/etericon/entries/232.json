@@ -1,0 +1,27 @@
+{
+  "title": "2323",
+  "chapter": "the_end_game:primary_research",
+  "shape": "circle",
+  "x": -55.0,
+  "y": 86.85034,
+  "requires": [
+    "the_end_game:primary_research/etericon"
+  ],
+  "unlock": [
+    {
+      "type": "theory",
+      "theory": "the_end_game:12312"
+    }
+  ],
+  "icon": {
+    "atlas": "the_end_game:textures/other/book/etericon_gui.png",
+    "texture_width": 542,
+    "texture_height": 542,
+    "u": 275,
+    "v": 181,
+    "w": 44,
+    "h": 44,
+    "width": 12,
+    "height": 12
+  }
+}

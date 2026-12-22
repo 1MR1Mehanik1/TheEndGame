@@ -6,18 +6,28 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import the_end_game.init.item.etericon.book.BookCatalog;
 import the_end_game.init.item.etericon.book.BookChapter;
+import the_end_game.init.item.etericon.book.ChapterLayout.Decoration;
 import the_end_game.init.item.etericon.book.BookEntry;
+import the_end_game.init.item.etericon.book.BookIcon;
+import the_end_game.init.item.etericon.client.render.ItemIconRenderer;
 import the_end_game.init.item.etericon.book.BookProgress;
 import the_end_game.init.item.etericon.client.ClientEtericonData;
-import the_end_game.init.item.etericon.client.EtericonAtlas;
-import the_end_game.init.item.etericon.client.EtericonLayout;
+import the_end_game.init.item.etericon.client.editor.EntrySelection;
 import the_end_game.init.item.etericon.client.EtericonScreen;
+import the_end_game.init.item.etericon.client.render.EtericonAtlas;
+import the_end_game.init.item.etericon.client.render.EtericonLayout;
+import the_end_game.init.item.etericon.client.scene.map.render.CurveRenderer;
+import the_end_game.init.item.etericon.client.scene.map.render.EntryItemRenderer;
+import the_end_game.init.item.etericon.client.scene.map.render.EntryNodeLayer;
+import the_end_game.init.item.etericon.client.scene.map.render.MapRenderLayers;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 public final class MapScene {
+    private final EntrySelection selection = new EntrySelection(this);
+    public EntrySelection selection() { return selection; }
     private static final float SEARCH_TEXT_SCALE = 0.6F;
     private static final int SEARCH_TEXT_INSET = 14;
     private static final int SEARCH_TEXT_RIGHT_PADDING = 8;
@@ -157,7 +167,6 @@ public final class MapScene {
             chapter = this.screen.firstUnlockedChapter();
             this.screen.setChapterId(chapter == null ? null : chapter.id());
         }
-        EtericonAtlas.drawCoverFrame(graphics, this.mapPaperX, MAP_PAPER_Y);
         List<List<BookmarkPlacement>> pages = this.bookmarkPages();
         if (!this.bookmarkPageInitialized) {
             this.bookmarkPage = this.pageForBookmark(pages, this.screen.chapterId());
@@ -165,18 +174,19 @@ public final class MapScene {
         }
         this.bookmarkPage = Math.max(0, Math.min(Math.max(0, pages.size() - 1), this.bookmarkPage));
         List<BookmarkPlacement> placements = pages.isEmpty() ? List.of() : pages.get(this.bookmarkPage);
-        if (!this.screen.overlayBase()) {
-            this.drawBookmarks(graphics, placements);
-            this.drawStaticTabs(graphics);
-        }
+        MapRenderLayers.draw(this, graphics, chapter, placements, pages.size());
+    }
+
+    public void drawCover(GuiGraphics graphics) {
+        EtericonAtlas.drawCoverFrame(graphics, this.mapPaperX, MAP_PAPER_Y);
+    }
+
+    public void drawField(GuiGraphics graphics, BookChapter chapter) {
         if (chapter == null) {
             this.screen.drawCentered(graphics, Component.translatable("gui.the_end_game.etericon.no_chapters"), this.mapPaperX + 126, MAP_PAPER_Y + 82, 0.7F, 0xFF7A5A3A);
-            if (!this.screen.overlayBase()) {
-                this.drawBookmarkPageArrows(graphics, pages.size());
-                if (this.searchOpen) { this.drawSearchBar(graphics); }
-            }
             return;
         }
+        BookCatalog catalog = ClientEtericonData.catalog();
         BookProgress progress = ClientEtericonData.progress();
         boolean editorMode = this.screen.editorModeEnabled();
         boolean searchActive = this.searchOpen && !this.searchQuery.isBlank();
@@ -185,43 +195,71 @@ public final class MapScene {
             if (editorMode || candidate.isVisible(progress)) { entries.add(candidate); }
         }
         EtericonAtlas.drawMap(graphics, this.mapPaperX, MAP_PAPER_Y);
-        if (entries.isEmpty()) {
-            if (!searchActive) { this.screen.drawCentered(graphics, Component.translatable("gui.the_end_game.etericon.empty_map"), this.mapPaperX + 126, MAP_PAPER_Y + 82, 0.7F, 0xFF7A5A3A); }
-            if (!this.screen.overlayBase()) {
-                this.drawBookmarkPageArrows(graphics, pages.size());
-                if (this.searchOpen) { this.drawSearchBar(graphics); }
-            }
-            return;
+        if (entries.isEmpty() && chapter.layout().objects().isEmpty() && !editorMode && !searchActive) {
+            this.screen.drawCentered(graphics, Component.translatable("gui.the_end_game.etericon.empty_map"), this.mapPaperX + 126, MAP_PAPER_Y + 82, 0.7F, 0xFF7A5A3A);
         }
-        int contentHeight = MAP_VIEW_HEIGHT;
-        this.screen.enableScissor(graphics, this.mapViewX, MAP_VIEW_Y, MAP_VIEW_WIDTH, contentHeight);
-        if (editorMode) { drawEditorGrid(graphics); }
+        this.screen.enableScissor(graphics, this.mapViewX, MAP_VIEW_Y, MAP_VIEW_WIDTH, MAP_VIEW_HEIGHT);
+        var layout = chapter.layout();
+        if (layout.background() != null) {
+            EtericonAtlas.drawIcon(graphics, layout.background(), mapViewX, MAP_VIEW_Y, MAP_VIEW_WIDTH, MAP_VIEW_HEIGHT);
+        }
+        for (var object : layout.objects()) {
+            int size = Math.max(1, (int) Math.round(object.size() * zoom));
+            int left = (int) mapX(object.x()) - size / 2;
+            int top = (int) mapY(object.y()) - size / 2;
+            if (left + size < mapViewX || top + size < MAP_VIEW_Y || left > mapViewX + MAP_VIEW_WIDTH || top > MAP_VIEW_Y + MAP_VIEW_HEIGHT) continue;
+            if (object.icon() instanceof BookIcon.ItemIcon item) {
+                graphics.pose().pushPose();
+                graphics.pose().translate(0, 0, 0.6F);
+                graphics.pose().scale(1, 1, 0.5F / size);
+                ItemIconRenderer.drawModel(graphics, item.stack(), left + size / 2F, top + size / 2F, size, size, 0);
+                graphics.pose().popPose();
+            } else {
+                EtericonAtlas.drawFittedIcon(graphics, object.icon(), left, top, size);
+            }
+        }
+        selection.sync(chapter.id(), editorMode);
+        MapRenderLayers.drawContent(this, graphics, chapter, entries, progress, searchActive, editorMode);
+        if (editorMode) selection.draw(graphics, screen);
+        this.screen.disableScissor(graphics);
+    }
+
+    public void drawConnections(GuiGraphics graphics, BookChapter chapter, List<BookEntry> entries, BookProgress progress, boolean searchActive, boolean editorMode) {
+        BookCatalog catalog = ClientEtericonData.catalog();
+        BookEntry hovered = editorMode && !this.screen.editorMenuOpen() && !isOverlayHovered()
+                ? entryAt(this.screen.sceneMouseX(), this.screen.sceneMouseY()) : null;
+        int box = nodeBoxSize();
         for (BookEntry entry : entries) {
             for (ResourceLocation required : entry.requires()) {
                 BookEntry parent = catalog.entry(required);
                 if (parent == null || !parent.chapter().equals(chapter.id())) { continue; }
                 if (!editorMode && !parent.isVisible(progress)) { continue; }
                 if (searchActive && (!this.matchesSearch(parent) || !this.matchesSearch(entry))) { continue; }
-                int x1 = (int) this.mapX(parent.x());
-                int y1 = (int) this.mapY(parent.y());
-                int x2 = (int) this.mapX(entry.x());
-                int y2 = (int) this.mapY(entry.y());
-                CurveRenderer.draw(graphics, x1, y1, x2, y2, progress.stateOf(parent), progress.stateOf(entry));
+                double x1 = (int) selection.x(parent) + (box % 2) * 0.5;
+                double y1 = (int) selection.y(parent) + (box % 2) * 0.5;
+                double x2 = (int) selection.x(entry) + (box % 2) * 0.5;
+                double y2 = (int) selection.y(entry) + (box % 2) * 0.5;
+                long seed = ((long) parent.id().hashCode() << 32) | Integer.toUnsignedLong(entry.id().hashCode());
+                CurveRenderer.draw(graphics, x1, y1, x2, y2, box, this.zoom, seed,
+                        progress.stateOf(parent), progress.stateOf(entry), parent == hovered || entry == hovered);
             }
         }
-        this.entryNodeLayer.draw(graphics, entries, progress, searchActive, editorMode, this::matchesSearch);
-        this.screen.disableScissor(graphics);
-        if (!this.screen.overlayBase()) {
-            this.drawBookmarkPageArrows(graphics, pages.size());
-            if (this.searchOpen) { this.drawSearchBar(graphics); }
-        }
+    }
+
+    public void drawNodes(GuiGraphics graphics, EntryItemRenderer items, List<BookEntry> entries, BookProgress progress, boolean searchActive, boolean editorMode) {
+        this.entryNodeLayer.draw(graphics, items, entries, progress, searchActive, editorMode, this::matchesSearch);
+    }
+
+    public void drawControls(GuiGraphics graphics, int pageCount) {
+        this.drawBookmarkPageArrows(graphics, pageCount);
+        if (this.searchOpen && !this.screen.overlayBase()) { this.drawSearchBar(graphics); }
     }
 
     private boolean isOverlayHovered() {
-        return this.isSearchHovered() || this.isStaticTabsHovered();
+        return this.screen.overlayBase() || this.isSearchHovered() || this.isStaticTabsHovered();
     }
 
-    boolean overlayHovered() { return this.isOverlayHovered(); }
+    public boolean overlayHovered() { return this.isOverlayHovered(); }
 
     private boolean isSearchHovered() {
         if (!this.searchOpen) { return false; }
@@ -467,27 +505,30 @@ public final class MapScene {
         }
     }
 
-    private void drawStaticTabs(GuiGraphics graphics) {
+    public void drawTopTabs(GuiGraphics graphics) {
         int topX = this.mapPaperX + EtericonLayout.STATIC_TAB_TOP_INSET_X;
         int topY = -EtericonLayout.STATIC_TAB_HEIGHT + EtericonLayout.STATIC_TAB_TOP_INSET_Y;
         int topVisibleHeight = EtericonLayout.STATIC_TAB_HEIGHT - EtericonLayout.STATIC_TAB_TOP_INSET_Y;
+        boolean topHovered = !this.screen.overlayBase() && this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), topX, topY, EtericonLayout.STATIC_TAB_WIDTH, topVisibleHeight);
+        this.screen.drawStaticTab(graphics, 1, topX, topY, true, topHovered);
+        if (topHovered) { this.screen.setHoveredButtonTooltip(List.of(Component.translatable("gui.the_end_game.etericon.search"))); }
+        this.screen.addClickable(topX, topY, EtericonLayout.STATIC_TAB_WIDTH, topVisibleHeight, this.screen::toggleSearch);
+    }
+
+    public void drawBottomTabs(GuiGraphics graphics) {
         int bottomX = this.mapPaperRight - EtericonLayout.STATIC_TAB_WIDTH - EtericonLayout.STATIC_TAB_BOTTOM_INSET_X;
         int bottomY = EtericonAtlas.BOOK_HEIGHT - EtericonLayout.STATIC_TAB_BOTTOM_INSET_Y;
         int bottomVisibleY = EtericonAtlas.BOOK_HEIGHT;
         int bottomVisibleHeight = EtericonLayout.STATIC_TAB_HEIGHT - EtericonLayout.STATIC_TAB_BOTTOM_INSET_Y;
-        boolean topHovered = this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), topX, topY, EtericonLayout.STATIC_TAB_WIDTH, topVisibleHeight);
-        boolean bottomHovered = this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), bottomX, bottomVisibleY, EtericonLayout.STATIC_TAB_WIDTH, bottomVisibleHeight);
-        this.screen.drawStaticTab(graphics, 1, topX, topY, true, topHovered);
+        boolean bottomHovered = !this.screen.overlayBase() && this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), bottomX, bottomVisibleY, EtericonLayout.STATIC_TAB_WIDTH, bottomVisibleHeight);
         this.screen.drawStaticTab(graphics, 1, bottomX, bottomY, false, bottomHovered);
         if (this.screen.devModeEnabled()) {
             int devModeX = bottomX + EtericonLayout.STATIC_TAB_WIDTH + 2;
-            boolean devModeHovered = this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), devModeX, bottomVisibleY, EtericonLayout.STATIC_TAB_WIDTH, bottomVisibleHeight);
+            boolean devModeHovered = !this.screen.overlayBase() && this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), devModeX, bottomVisibleY, EtericonLayout.STATIC_TAB_WIDTH, bottomVisibleHeight);
             this.screen.drawDevModeTab(graphics, devModeX, bottomY, devModeHovered);
             this.screen.addClickable(devModeX, bottomVisibleY, EtericonLayout.STATIC_TAB_WIDTH, bottomVisibleHeight, this.screen::openDevModeScene);
         }
-        if (topHovered) { this.screen.setHoveredButtonTooltip(List.of(Component.translatable("gui.the_end_game.etericon.search"))); }
         if (bottomHovered) { this.screen.setHoveredButtonTooltip(List.of(Component.translatable("gui.the_end_game.etericon.help"))); }
-        this.screen.addClickable(topX, topY, EtericonLayout.STATIC_TAB_WIDTH, topVisibleHeight, this.screen::toggleSearch);
         this.screen.addClickable(bottomX, bottomVisibleY, EtericonLayout.STATIC_TAB_WIDTH, bottomVisibleHeight, this.screen::toggleSpecial);
     }
 
@@ -585,14 +626,14 @@ public final class MapScene {
         this.screen.requestEntry(entry.id());
     }
 
-    private void drawBookmarks(GuiGraphics graphics, List<BookmarkPlacement> placements) {
+    public void drawBookmarks(GuiGraphics graphics, List<BookmarkPlacement> placements) {
         BookCatalog catalog = ClientEtericonData.catalog();
         BookProgress progress = ClientEtericonData.progress();
         for (BookmarkPlacement placement : placements) {
             int baseHitX = placement.right ? this.mapPaperRight : placement.x;
             int baseHitWidth = placement.right ? placement.x + placement.width - this.mapPaperRight : this.mapPaperX - placement.x;
             if (baseHitWidth <= 0) { continue; }
-            boolean baseHovered = this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), baseHitX, placement.y, baseHitWidth, placement.height);
+            boolean baseHovered = !this.screen.overlayBase() && this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), baseHitX, placement.y, baseHitWidth, placement.height);
             boolean active = placement.chapter.id().equals(this.screen.chapterId());
             boolean unlocked = placement.chapter.isUnlocked(catalog, progress);
             int offset = baseHovered ? BookmarkLayout.DEFAULT.hoverOffset() : 0;
@@ -675,7 +716,7 @@ public final class MapScene {
 
     private void drawBookmarkPageArrows(GuiGraphics graphics, int pageCount) {
         graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, 150.0F);
+        graphics.pose().translate(0.0F, 0.0F, this.screen.overlayBase() ? 60.0F : 150.0F);
 
         if (pageCount <= 1) {
             graphics.pose().popPose();
@@ -718,8 +759,8 @@ public final class MapScene {
         graphics.pose().popPose();
     }
 
-    double mapX(float x) { return this.mapPaperX + 136.0 + x/*(x - 136.0) */* this.zoom + this.panX; }
-    double mapY(float y) { return MAP_PAPER_Y + 90.0 + y/*(y - 90.0) */* this.zoom + this.panY; }
+    public double mapX(float x) { return this.mapPaperX + 136.0 + x/*(x - 136.0) */* this.zoom + this.panX; }
+    public double mapY(float y) { return MAP_PAPER_Y + 90.0 + y/*(y - 90.0) */* this.zoom + this.panY; }
 
     /** Экранная координата сцены → координата карты (для редактора). */
     public double mapCoordX(int sceneX) { return (sceneX - this.mapPaperX - 136.0 - this.panX) / this.zoom; }
@@ -730,7 +771,7 @@ public final class MapScene {
     public int nodeBoxSize() { return Math.max(10, (int) Math.round(24.0 * this.zoom)); }
 
     /** Сетка редактора: шаг 16, крупные линии каждые 64 координаты карты. */
-    private void drawEditorGrid(GuiGraphics graphics) {
+    public void drawEditorGrid(GuiGraphics graphics) {
         int left = this.mapViewX;
         int right = this.mapViewX + MAP_VIEW_WIDTH;
         int top = MAP_VIEW_Y;
@@ -756,6 +797,19 @@ public final class MapScene {
     }
 
     /** Узел под курсором (для контекстного меню и привязки родителя). */
+    public Decoration objectAt(int x, int y) {
+        if (screen.chapterId() == null || !inMapView(x, y)) return null;
+        var chapter = ClientEtericonData.catalog().chapter(screen.chapterId());
+        if (chapter == null) return null;
+        for (var object : chapter.layout().objects().reversed()) {
+            int size = Math.max(1, (int) Math.round(object.size() * zoom));
+            int left = (int) mapX(object.x()) - size / 2;
+            int top = (int) mapY(object.y()) - size / 2;
+            if (screen.isInside(x, y, left, top, size, size)) return object;
+        }
+        return null;
+    }
+
     public BookEntry entryAt(int sceneX, int sceneY) {
         if (this.screen.chapterId() == null || !inMapView(sceneX, sceneY)) { return null; }
         BookCatalog catalog = ClientEtericonData.catalog();
@@ -772,5 +826,5 @@ public final class MapScene {
         return found;
     }
 
-    private record BookmarkPlacement(BookChapter chapter, boolean right, int x, int y, int width, int height) {}
+    public record BookmarkPlacement(BookChapter chapter, boolean right, int x, int y, int width, int height) {}
 }

@@ -3,15 +3,19 @@ package the_end_game.init.item.etericon.book;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
+import the_end_game.init.item.etericon.book.condition.EntryAccess;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -30,9 +34,13 @@ public final class BookProgress {
             Codec.list(ResourceLocation.CODEC).optionalFieldOf("studied", List.of()).forGetter(progress -> new ArrayList<>(progress.studied)),
             Codec.unboundedMap(ResourceLocation.CODEC, Codec.INT).optionalFieldOf("kills", Map.of()).forGetter(BookProgress::kills),
             Codec.unboundedMap(ResourceLocation.CODEC, Codec.INT).optionalFieldOf("stages", Map.of()).forGetter(BookProgress::stages),
-            Codec.list(ResourceLocation.CODEC).optionalFieldOf("forgotten", List.of()).forGetter(progress -> new ArrayList<>(progress.forgotten))
+            Codec.list(ResourceLocation.CODEC).optionalFieldOf("forgotten", List.of()).forGetter(progress -> new ArrayList<>(progress.forgotten)),
+            ResourceLocation.CODEC.listOf().optionalFieldOf("granted_advancements", List.of()).forGetter(progress -> List.copyOf(progress.grantedAdvancements))
     ).apply(instance, BookProgress::new));
 
+    private final Set<ResourceLocation> grantedAdvancements;
+    private Set<ResourceLocation> earnedAdvancements = Set.of();
+    private Map<ResourceLocation, Integer> inventory = Map.of();
     private final int version;
     private final Map<ResourceLocation, EntryState> states;
     private int researchPoints;
@@ -80,6 +88,22 @@ public final class BookProgress {
             Map<ResourceLocation, Integer> stages,
             List<ResourceLocation> forgotten
     ) {
+        this(version, states, researchPoints, theories, crafted, studied, kills, stages, forgotten, List.of());
+    }
+
+    private BookProgress(
+            int version,
+            Map<ResourceLocation, EntryState> states,
+            int researchPoints,
+            List<ResourceLocation> theories,
+            List<ResourceLocation> crafted,
+            List<ResourceLocation> studied,
+            Map<ResourceLocation, Integer> kills,
+            Map<ResourceLocation, Integer> stages,
+            List<ResourceLocation> forgotten,
+            List<ResourceLocation> grantedAdvancements
+    ) {
+        this.grantedAdvancements = new LinkedHashSet<>(grantedAdvancements);
         this.version = CURRENT_VERSION;
         if (version > CURRENT_VERSION) { LOGGER.warn("Etericon progress version {} is newer than {}", version, CURRENT_VERSION); }
         this.states = new HashMap<>(states);
@@ -98,6 +122,24 @@ public final class BookProgress {
 
     public int researchPoints() { return this.researchPoints; }
 
+    public boolean hasAdvancement(ResourceLocation id) {
+        return earnedAdvancements.contains(id) || grantedAdvancements.contains(id);
+    }
+
+    public Set<ResourceLocation> advancements() {
+        if (grantedAdvancements.isEmpty()) { return earnedAdvancements; }
+        Set<ResourceLocation> result = new LinkedHashSet<>(earnedAdvancements);
+        result.addAll(grantedAdvancements);
+        return Collections.unmodifiableSet(result);
+    }
+
+    public int itemCount(ResourceLocation id) { return inventory.getOrDefault(id, 0); }
+
+    public void updateRequirements(Set<ResourceLocation> advancements, Map<ResourceLocation, Integer> inventory) {
+        this.earnedAdvancements = Set.copyOf(advancements);
+        this.inventory = Map.copyOf(inventory);
+    }
+
     public Set<ResourceLocation> completedTheories() { return Collections.unmodifiableSet(this.theories); }
 
     public Set<ResourceLocation> craftedItems() { return Collections.unmodifiableSet(this.crafted); }
@@ -113,6 +155,18 @@ public final class BookProgress {
     public int stageOf(BookEntry entry) { return stageOf(entry.id()); }
 
     public void setStage(ResourceLocation id, int stage) { this.stages.put(id, Math.max(0, stage)); }
+
+    public void onStageRemoved(BookEntry updated, int removedStage) {
+        if (!started(updated)) { return; }
+        int completed = stageOf(updated);
+        if (completed >= removedStage) { completed--; }
+        if (completed >= updated.stages().size() || stateOf(updated) == EntryState.OPENED) {
+            open(updated);
+            completed = updated.stages().size();
+        }
+        if (updated.hasStages()) { setStage(updated.id(), completed); }
+        else { stages.remove(updated.id()); }
+    }
 
     public void advanceStage(ResourceLocation id) { this.stages.merge(id, 1, Integer::sum); }
 
@@ -142,6 +196,103 @@ public final class BookProgress {
         this.states.put(id, EntryState.OPENED);
     }
 
+    public void grantEntries(BookCatalog catalog, Collection<ResourceLocation> ids) {
+        applyPendingResets(catalog);
+        ArrayDeque<ResourceLocation> pending = new ArrayDeque<>(ids);
+        Set<ResourceLocation> visited = new HashSet<>();
+        Set<ResourceLocation> chapters = new HashSet<>();
+        while (!pending.isEmpty()) {
+            ResourceLocation id = pending.removeFirst();
+            if (!visited.add(id)) { continue; }
+            BookEntry entry = catalog.entry(id);
+            if (entry == null) { continue; }
+            pending.addAll(entry.requires());
+            chapters.add(entry.chapter());
+            updateEntryConditions(entry, true);
+            open(entry);
+        }
+        updateChapterConditions(catalog, chapters, true);
+        recalculate(catalog);
+    }
+
+    private void applyPendingResets(BookCatalog catalog) {
+        if (forgotten.isEmpty()) { return; }
+        Map<ResourceLocation, List<ResourceLocation>> children = new HashMap<>();
+        for (BookEntry entry : catalog.entries().values()) {
+            for (ResourceLocation parent : entry.requires()) {
+                children.computeIfAbsent(parent, key -> new ArrayList<>()).add(entry.id());
+            }
+        }
+        ArrayDeque<ResourceLocation> pending = new ArrayDeque<>(forgotten);
+        while (!pending.isEmpty()) {
+            ResourceLocation id = pending.removeFirst();
+            for (ResourceLocation child : children.getOrDefault(id, List.of())) {
+                if (forgotten.add(child)) { pending.addLast(child); }
+            }
+        }
+        Set<ResourceLocation> chapters = new HashSet<>();
+        for (ResourceLocation id : forgotten) {
+            states.remove(id);
+            stages.remove(id);
+            BookEntry entry = catalog.entry(id);
+            if (entry == null) { continue; }
+            chapters.add(entry.chapter());
+            updateEntryConditions(entry, false);
+        }
+        for (BookEntry entry : catalog.entries().values()) {
+            if (!forgotten.contains(entry.id())) { chapters.remove(entry.chapter()); }
+        }
+        updateChapterConditions(catalog, chapters, false);
+        forgotten.clear();
+    }
+
+    private void updateChapterConditions(BookCatalog catalog, Set<ResourceLocation> chapters, boolean grant) {
+        for (ResourceLocation id : chapters) {
+            BookChapter chapter = catalog.chapter(id);
+            if (chapter != null && !chapter.startUnlocked()) { updateConditions(chapter.unlocks(), grant); }
+        }
+    }
+
+    private void updateEntryConditions(BookEntry entry, boolean grant) {
+        if (entry.visibility() == EntryVisibility.HIDDEN_UNTIL) { updateConditions(entry.hiddenUntil(), grant); }
+        updateConditions(entry.unlocks(), grant);
+        for (List<UnlockCondition> stage : entry.stages()) { updateConditions(stage, grant); }
+    }
+
+    private void updateConditions(List<UnlockCondition> conditions, boolean grant) {
+        for (UnlockCondition condition : conditions) {
+            switch (condition) {
+                case UnlockCondition.Theory theory -> updateFlag(theories, theory.theory(), grant);
+                case UnlockCondition.Craft craft -> updateFlag(crafted, craft.item(), grant);
+                case UnlockCondition.Study study -> updateFlag(studied, study.target(), grant);
+                case UnlockCondition.Kill kill -> {
+                    if (grant) { kills.merge(kill.entity(), kill.count(), Math::max); }
+                    else { kills.remove(kill.entity()); }
+                }
+                case UnlockCondition.Advancement goal -> updateFlag(grantedAdvancements, goal.advancement(), grant);
+                case UnlockCondition.Item item -> {}
+                case UnlockCondition.Research research -> {}
+            }
+        }
+    }
+
+    private static void updateFlag(Set<ResourceLocation> flags, ResourceLocation id, boolean grant) {
+        if (grant) { flags.add(id); }
+        else { flags.remove(id); }
+    }
+
+    public void resetEntries(BookCatalog catalog) {
+        theories.clear();
+        crafted.clear();
+        studied.clear();
+        kills.clear();
+        grantedAdvancements.clear();
+        states.clear();
+        stages.clear();
+        forgotten.clear();
+        recalculate(catalog);
+    }
+
     public void forget(ResourceLocation id) {
         this.forgotten.add(id);
         this.states.put(id, EntryState.LOCKED);
@@ -167,30 +318,24 @@ public final class BookProgress {
 
     public boolean requirementsMet(BookEntry entry) { return EntryAccess.requirementsMet(entry, this); }
 
-    public UnlockCondition.Research findResearch(BookEntry entry) {
-        if (!this.requirementsMet(entry)) { return null; }
-        for (UnlockCondition condition : entry.unlocks()) {
-            if (condition instanceof UnlockCondition.Research research && this.researchPoints >= research.points()) { return research; }
-        }
-        return null;
+    public boolean started(BookEntry entry) { return stages.containsKey(entry.id()) || stateOf(entry) == EntryState.OPENED; }
+
+    public void begin(BookEntry entry) {
+        if (stateOf(entry) != EntryState.AVAILABLE || started(entry)) { return; }
+        if (entry.hasStages() || entry.hasPreview()) { setStage(entry.id(), 0); }
+        else { open(entry); }
     }
 
-    public boolean spendResearch(BookEntry entry) {
-        UnlockCondition.Research research = this.findResearch(entry);
-        if (research == null) { return false; }
-        this.researchPoints -= research.points();
-        this.forgotten.remove(entry.id());
-        this.states.put(entry.id(), EntryState.OPENED);
+    public boolean finishStage(BookEntry entry, int expectedStage) {
+        if (!started(entry) || stageOf(entry) != expectedStage || !EntryAccess.canPayStage(entry, this)) { return false; }
+        advanceStage(entry.id());
+        if (stageOf(entry) >= entry.stages().size()) { open(entry); }
         return true;
     }
 
     public void recalculate(BookCatalog catalog) {
+        applyPendingResets(catalog);
         for (BookEntry entry : catalog.entries().values()) {
-            if (this.forgotten.contains(entry.id())) {
-                this.states.put(entry.id(), EntryState.LOCKED);
-                this.stages.remove(entry.id());
-                continue;
-            }
             EntryState current = this.states.getOrDefault(entry.id(), EntryState.LOCKED);
             if (current == EntryState.OPENED) {
                 this.states.put(entry.id(), EntryState.OPENED);
@@ -202,21 +347,7 @@ public final class BookProgress {
                 continue;
             }
             this.states.put(entry.id(), EntryState.AVAILABLE);
-            this.advanceStages(entry);
-        }
-    }
-
-    private void advanceStages(BookEntry entry) {
-        if (!entry.hasStages()) { return; }
-        int index = stageOf(entry.id());
-        while (index < entry.stages().size() && EntryAccess.stageReady(entry.stages().get(index), this)) {
-            index++;
-        }
-        if (index >= entry.stages().size()) {
-            this.states.put(entry.id(), EntryState.OPENED);
-            this.stages.put(entry.id(), entry.stages().size());
-        } else if (index > 0) {
-            this.stages.put(entry.id(), index);
+            if (entry.hasStages() && stageOf(entry) >= entry.stages().size()) { open(entry); }
         }
     }
 
@@ -227,6 +358,11 @@ public final class BookProgress {
         for (Map.Entry<ResourceLocation, EntryState> entry : this.states.entrySet()) { statesJson.addProperty(entry.getKey().toString(), entry.getValue().getSerializedName()); }
         json.add("states", statesJson);
         json.addProperty("points", this.researchPoints);
+        json.add("advancements", writeSet(earnedAdvancements));
+        json.add("granted_advancements", writeSet(grantedAdvancements));
+        JsonObject items = new JsonObject();
+        inventory.forEach((id, count) -> items.addProperty(id.toString(), count));
+        json.add("inventory", items);
         json.add("theories", writeSet(this.theories));
         json.add("crafted", writeSet(this.crafted));
         json.add("studied", writeSet(this.studied));
@@ -274,7 +410,16 @@ public final class BookProgress {
                 if (id != null) { stages.put(id, Math.max(0, entry.getValue().getAsInt())); }
             }
         }
-        return new BookProgress(version, states, points, theories, crafted, studied, kills, stages, forgotten);
+        BookProgress progress = new BookProgress(version, states, points, theories, crafted, studied, kills, stages, forgotten, readSet(json, "granted_advancements"));
+        Map<ResourceLocation, Integer> inventory = new HashMap<>();
+        if (json.has("inventory") && json.get("inventory").isJsonObject()) {
+            json.getAsJsonObject("inventory").entrySet().forEach(pair -> {
+                ResourceLocation id = ResourceLocation.tryParse(pair.getKey());
+                if (id != null) { inventory.put(id, pair.getValue().getAsInt()); }
+            });
+        }
+        progress.updateRequirements(new LinkedHashSet<>(readSet(json, "advancements")), inventory);
+        return progress;
     }
 
     private static List<ResourceLocation> readSet(JsonObject json, String key) {

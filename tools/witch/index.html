@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лавка ведьмы · The End Game</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--muted:#b1a9c1;--edge:#3b344a;--lilac:#d3afff;--panel:#201c2b;--green:#94e6c1}
+body{margin:0;background:radial-gradient(ellipse at 10% 0%,#302041,transparent 58%),#121019;color:#f6f1ff;font:15px/1.5 system-ui,sans-serif;min-height:100vh}
+main{width:min(1200px,94%);margin:auto;padding:32px 0 64px}
+header,.row,nav,.bar{display:flex;align-items:center;gap:12px}
+header{margin-bottom:26px;gap:18px}
+header svg{width:64px;filter:drop-shadow(0 4px 14px #c287ff47)}
+h1,h2,h3,p{margin:0}
+h1{font: bold clamp(28px,4vw,40px) Georgia,serif;letter-spacing:-1px}
+small{font-size:11px;letter-spacing:2.4px;color:#edc586;font-weight:700}
+h2{font-size:19px}h3{font-size:15px;color:var(--lilac)}
+p,#save{color:var(--muted);font-size:13px}
+#save{margin-left:auto}
+nav{border-bottom:1px solid var(--edge);margin-bottom:22px;gap:4px;overflow:auto}
+button,input,select{font:inherit;border:1px solid var(--edge);border-radius:8px;color:inherit;min-width:0}
+button{background:#332b44;padding:9px 14px;cursor:pointer;font-size:14px;font-weight:600;transition:background .15s}
+button:hover{background:#47385d}button:disabled{opacity:.5;cursor:default}
+nav button{white-space:nowrap;background:none;border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;padding:12px 20px;color:var(--muted)}
+nav .active{color:var(--lilac);border-color:var(--lilac);background:#c295ff10}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr);gap:22px;align-items:start}
+section,aside{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:20px;box-shadow:0 12px 35px #07041021}
+section+section{margin-top:14px}
+aside{position:sticky;top:16px;min-width:0}
+.bar{justify-content:space-between;margin-bottom:12px}
+.row{align-items:end;margin:10px 0;flex-wrap:wrap}
+label{display:grid;gap:5px;font-size:13px;color:#cec4dc;flex:1;min-width:108px}
+input,select{padding:9px 10px;width:100%;background:#15121f;color:#faf7ff;font-size:14px;height:40px}
+input:focus,select:focus,button:focus-visible{outline:2px solid #b78ae5;outline-offset:1px}
+input:invalid,.bad{border-color:#ff8b95}
+.id{flex:3;min-width:min(180px,100%)}.id input,pre,#path{font-family:Consolas,monospace}
+.num{flex:0 0 84px;min-width:68px}
+.box{border:1px solid var(--edge);background:#1814217d;padding:15px;margin:14px 0;border-radius:12px}
+.divider{margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--edge)}
+.del{background:transparent;color:#f0a1ae;border:0;padding:6px 9px}
+.row .del{height:40px;font-size:20px}
+.add{color:var(--lilac);background:#bb93ff0d;border-color:#55406b}
+#preview{background:#110f19;white-space:pre;overflow:auto;line-height:1.55;border-radius:10px;padding:15px;font-size:13px;max-height:calc(100vh - 345px);min-height:180px;color:#b9afcc;tab-size:2}
+.key{color:var(--lilac)}.str{color:var(--green)}.n{color:#ffcb8b}
+#path{overflow-wrap:anywhere;color:var(--muted);font-size:13px}
+#status{color:var(--green);font-size:13px}#status.error{color:#ffa3a3}
+#download{flex:2;background:#d3afff;color:#281936}#download:hover{background:#e5cfff}
+#copy{flex:1}.actions{margin:12px 0 0}
+#feedback{color:var(--green);margin-top:6px}
+summary{cursor:pointer;color:var(--muted);font-size:13px}
+details{margin-top:14px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}aside{position:static}#preview{max-height:400px}#save{display:none}nav button{padding:10px}section,aside{padding:14px}main{padding-top:18px}.box{padding:10px}.row{gap:7px}}
+.slot{border-top:1px solid var(--edge);margin-top:16px;padding-top:12px}
+.slot .bar{margin-bottom:4px}
+.slot .num{flex:0 0 62px;min-width:50px}
+.slot .id{min-width:min(146px,100%)}
+.slot .row{gap:7px}
+.slot .add{font-size:13px;padding:6px 10px}
+.slot+.add{margin-top:12px}
+@media(max-width:520px){.slot .id{flex-basis:100%}.slot .num{flex:1}}
+</style>
+<main>
+<header>
+<svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">
+<path fill="#f3c787" d="M12 1h8v4h-8zM4 5h1v5H4zM2 7h5v1H2zM27 1h1v5h-1zM25 3h5v1h-5z"/>
+<path fill="#e1cdff" d="M10 5h12v3h-2v4h3v2h3v3h2v9h-3v3h-3v2H10v-2H7v-3H4v-9h2v-3h3v-2h3V8h-2z"/>
+<path fill="#352646" d="M14 8h4v6h4v2h2v2h2v7h-3v2h-2v2H11v-2H9v-2H6v-7h2v-2h2v-2h4z"/>
+<path fill="#9651d2" d="M6 20h6v-2h7v2h7v5h-3v2h-2v2H11v-2H9v-2H6z"/>
+<path fill="#dc99ff" d="M7 20h6v-2h6v2h6v2H7zM14 25h3v2h-3zM20 15h2v2h-2z"/>
+<path fill="white" d="M9 17h2v6H9zM12 15h2v2h-2zM19 23h2v2h-2z"/>
+</svg>
+<div><small>THE END GAME</small><h1>Лавка ведьмы</h1></div><div id="save"></div>
+</header>
+<nav><button>Торги</button><button>Заказы</button><button>Список заданий</button></nav>
+<div class="layout">
+<form id="editor" autocomplete="off"></form>
+<aside>
+<div class="bar"><h2>JSON</h2><span id="status" role="status"></span></div>
+<div class="row"><label>Имя файла без .json<input id="name" required pattern="[a-z0-9_][a-z0-9_.\-]*"></label></div>
+<div id="path"></div>
+<pre id="preview"></pre>
+<div class="row actions"><button id="copy">Копировать</button><button id="download">Скачать JSON ↓</button></div>
+<p id="feedback" role="status"></p>
+<details><summary>Как добавить в мир</summary><p>Помести файл в свой датапак по пути выше. После сохранения выполни /reload. Проверяется формат ID, наличие предметов и мобов проверь в игре.</p></details>
+</aside>
+</div>
+<datalist id="ids"></datalist>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const item=(id='minecraft:emerald',count=1)=>({id,count})
+const option=(id='',count=1)=>({id,count,to:''})
+const trade=()=>({items:[[option('minecraft:emerald')]],result:[option('the_end_game:unstable_dust',2)],type:'common',max_uses:12,min_reputation:'',max_reputation:'',cost:'',high:''})
+const level=(n=0)=>({min_reputation:Math.min(n*20,100),max_reputation:100,patterns:[[trade()]]})
+const actions={
+ item:['Принести предмет','minecraft:bread'],kill:['Убить моба','minecraft:zombie'],breed:['Развести животных','minecraft:cow'],
+ tame:['Приручить','minecraft:wolf'],fish:['Выловить','minecraft:cod'],enchant:['Наложить чары','minecraft:sharpness'],
+ villager_trade:['Торговать с жителем'],cure:['Вылечить зомби-жителя'],consume:['Употребить','minecraft:apple'],
+ travel:['Пройти блоки'],sleep:['Поспать']}
+const task=()=>({action:'item',targets:[item('minecraft:bread',4)]})
+const order=()=>({min_reputation:0,max_reputation:100,reward_reputation:[1,3],reward_exp:[10,20],order_time:0,order_timehold:600,source:'inline',ref:'the_end_game:my_tasks',tasks:[task()]})
+const storage='the_end_game.witch.v1'
+let data={names:['my_trades','my_orders','my_tasks'],levels:[level()],amulets:[],orders:[order()],tasks:[task()]}
+try{const saved=JSON.parse(localStorage.getItem(storage));if(saved?.levels?.length)data=saved}catch{}
+data.levels=data.levels.map(({min_reputation,max_reputation=100,patterns})=>({min_reputation,max_reputation,patterns}))
+const asSlot=x=>Array.isArray(x)?x:[option(x.id,x.count)]
+for(const level of data.levels)for(const pattern of level.patterns)for(const t of pattern){
+ t.items=t.items.map(asSlot)
+ t.result=asSlot(t.result)
+}
+let mode=0,bindings=[],commands=[],json=''
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const folders=['witch_trades','witch_orders','witch_orders/orderlists']
+const names=['minecraft:emerald','minecraft:diamond','minecraft:gunpowder','minecraft:redstone','minecraft:glowstone_dust','minecraft:gold_ingot','minecraft:iron_ingot','minecraft:lapis_lazuli','minecraft:coal','minecraft:wheat','the_end_game:unstable_dust','the_end_game:etericon','the_end_game:inkwell','the_end_game:writing_feather',...Object.values(actions).map(x=>x[1]).filter(Boolean)]
+$('ids').innerHTML=names.map(id=>'<option value="'+id+'"></option>').join('')
+function field(o,k,label,attrs='',cls=''){
+ const index=bindings.push([o,k])-1
+ return '<label class="'+cls+'">'+label+'<input data-i="'+index+'" value="'+esc(o[k])+'" '+attrs+'></label>'
+}
+function num(o,k,title,min=-2147483648,max=2147483647,optional=false,cls=''){
+ return field(o,k,title,'type="number" step="1" min="'+min+'" max="'+max+'" '+(optional?'placeholder="—"':'required'),cls)
+}
+function id(o,k,title='ID предмета'){
+ return field(o,k,title,'required list="ids" pattern="[a-z0-9_.\\-]+:[a-z0-9_.\\-\\/]+" placeholder="minecraft:emerald" title="Пример ID — minecraft:emerald"','id')
+}
+function select(o,k,title,options,change){
+ const i=bindings.push([o,k,change])-1
+ return '<label>'+title+'<select data-i="'+i+'">'+Object.entries(options).map(([v,t])=>'<option value="'+v+'" '+(v===o[k]?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'
+}
+function btn(label,fn,cls='add'){
+ return '<button type="button" class="'+cls+'" data-c="'+(commands.push(fn)-1)+'">'+label+'</button>'
+}
+const add=(a,label,create)=>btn('＋ '+label,()=>a.push(create()))
+const del=(a,i,short=false)=>a.length>1||short?btn(short?'×':'Удалить',()=>a.splice(i,1),'del'):''
+const row=(...s)=>'<div class="row">'+s.join('')+'</div>'
+const bar=(s,b='')=>'<div class="bar"><h3>'+s+'</h3>'+b+'</div>'
+const section=s=>'<section>'+s+'</section>'
+const box=s=>'<div class="box">'+s+'</div>'
+const note=s=>'<p>'+s+'</p>'
+function stack(x,label,remove=''){
+ return row(id(x,'id',label),num(x,'count','Кол-во',1,64,false,'num'),remove)
+}
+function bound(t,l,k,label){
+ const i=bindings.push([t,k,null,l])-1
+ const value=t[k]===''?l[k]:t[k]
+ return '<label>'+label+'<input type="number" data-i="'+i+'" min="-50" max="100" value="'+esc(value)+'"></label>'
+}
+function slot(options,title,remove=''){
+ return '<div class="slot">'+bar(title,remove)+
+ options.map((x,i)=>row(id(x,'id',i?'Или предмет':'ID предмета'),
+ num(x,'count','От',1,64,false,'num'),num(x,'to','До',1,64,true,'num'),
+ options.length>1?del(options,i,true):'')).join('')+
+ add(options,'Вариант',()=>option())+'</div>'
+}
+function encodeSlot(options){
+ const choices=options.map(({id,count,to})=>{
+  check(to===''||count<=to,'Проверь количество для '+id+' — минимум больше максимума')
+  return {id,count:to===''||count===to?count:[count,to]}
+ })
+ return choices.length===1?choices[0]:{options:choices}
+}
+function offer(t,i,arr,l){
+ return box(bar('Сделка '+(i+1),del(arr,i))+
+ row(select(t,'type','Тип',{common:'Обычная',precious:'Драгоценная',reputation:'За репутацию'}),num(t,'max_uses','Лимит обменов',1))+
+ note('В каждом слоте ведьма выбирает один вариант. Для точного количества заполни только «От».')+
+ t.items.map((x,j)=>slot(x,'Игрок отдаёт'+(t.items.length>1?' · слот '+(j+1):''),t.items.length>1?del(t.items,j):'')).join('')+
+ (t.items.length<3?add(t.items,'Предмет оплаты',()=>[option('minecraft:gunpowder')]):'')+
+ slot(t.result,'Ведьма выдаёт')+
+ '<details '+(['min_reputation','max_reputation','cost','high'].some(k=>t[k]!=='')?'open':'')+'><summary>Репутация и цена сделки</summary>'+
+ row(bound(t,l,'min_reputation','Репутация от'),bound(t,l,'max_reputation','Репутация до'))+
+ note('По умолчанию действует диапазон уровня. Можно сузить его для этой сделки.')+
+ btn('Как у уровня',()=>{t.min_reputation='';t.max_reputation=''})+
+ row(num(t,'cost','Цена от',0,undefined,true),num(t,'high','Цена до',0,undefined,true))+note('Для фиксированной цены укажи только первое значение. Пустые поля не попадут в JSON.')+'</details>')
+}
+function trades(){
+ return data.levels.map((l,i)=>section(bar('Уровень '+(i+1),del(data.levels,i))+
+ row(num(l,'min_reputation','Минимальная репутация',-50,100),num(l,'max_reputation','Максимальная репутация',-50,100))+
+ l.patterns.map((p,j)=>'<div class="divider">'+bar('Набор '+(j+1),del(l.patterns,j))+p.map((t,i)=>offer(t,i,p,l)).join('')+add(p,'Сделка',trade)+'</div>').join('')+
+ row(add(l.patterns,'Набор',()=>[trade()]))+note('Ведьма выбирает один из наборов этого уровня.'))).join('')+
+ section(bar('Требуют амулет')+data.amulets.map((x,i)=>row(id(x,'id'),del(data.amulets,i,true))).join('')+add(data.amulets,'Предмет',()=>item('minecraft:diamond')))+row(add(data.levels,'Уровень',()=>level(data.levels.length)))
+}
+function tasks(a){
+ return a.map((t,i)=>{
+  const target=actions[t.action][1]
+  const opts=Object.fromEntries(Object.entries(actions).map(([k,v])=>[k,v[0]]))
+  const label=['kill','breed','tame'].includes(t.action)?'ID моба':t.action==='enchant'?'ID чар':'ID предмета'
+  return box(bar('Задание '+(i+1),del(a,i))+
+  row(select(t,'action','Действие',opts,()=>t.targets=[item(actions[t.action][1]||'minecraft:any')]))+
+  (target?t.targets.map((x,j)=>stack(x,label,t.targets.length>1?del(t.targets,j,true):'')).join('')+add(t.targets,'Цель',()=>item('')):
+  row(num(t.targets[0],'count',t.action==='travel'?'Расстояние в блоках':'Количество',1,t.action==='travel'?10000:64))))
+ }).join('')+add(a,'Задание',task)
+}
+function orders(){
+ return data.orders.map((o,i)=>section(bar('Заказ '+(i+1),del(data.orders,i))+
+ row(num(o,'min_reputation','Репутация от'),num(o,'max_reputation','Репутация до'))+
+ row(num(o.reward_reputation,0,'Награда репутацией от',0),num(o.reward_reputation,1,'До',0))+
+ row(num(o.reward_exp,0,'Награда опытом от',0),num(o.reward_exp,1,'До',0))+
+ row(num(o,'order_time','На выполнение, сек.',0),num(o,'order_timehold','На принятие, сек.',0))+
+ note('0 означает отсутствие ограничения по времени.')+
+ row(select(o,'source','Источник заданий',{inline:'В этом файле',ref:'Список по ID'}))+
+ (o.source==='inline'?tasks(o.tasks):row(id(o,'ref','ID списка'))+note('Создай файл во вкладке «Список заданий».')+row(btn('Подставить текущий список',()=>o.ref='the_end_game:'+data.names[2]))))).join('')+
+ row(add(data.orders,'Заказ',order))
+}
+function render(){
+ bindings=[];commands=[]
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',mode===i))
+ $('name').value=data.names[mode]
+ $('editor').innerHTML=mode===0?trades():mode===1?orders():section('<h2>Список заданий</h2>'+note('Ведьма выбирает случайное задание из списка. Один список можно использовать в нескольких заказах.')+tasks(data.tasks))
+ update()
+}
+function check(ok,msg){if(!ok)throw Error(msg)}
+function range(a,b){check(a===''||b===''||a<=b,'Начало диапазона больше конца')}
+function pool(tasks){
+ return {list:Object.fromEntries(tasks.map(({action,targets},i)=>{
+  const values=Object.fromEntries(targets.map(x=>[x.id,x.count]))
+  check(targets.length===Object.keys(values).length,'Повторяется ID цели в задании '+(i+1))
+  return ['task_'+(i+1),{[action]:actions[action][1]?values:targets[0].count}]
+ }))}
+}
+function generate(){
+ if(mode===2)return pool(data.tasks)
+ if(mode===1){
+  const orders=data.orders.map(({source,ref,tasks,...o})=>{
+   range(o.min_reputation,o.max_reputation);range(...o.reward_reputation);range(...o.reward_exp)
+   return {...o,order:source==='ref'?ref:pool(tasks)}
+  })
+  return orders.length===1?orders[0]:{orders}
+ }
+ for(const l of data.levels)range(l.min_reputation,l.max_reputation)
+ check(new Set(data.levels.map(l=>[l.min_reputation,l.max_reputation].join('/'))).size===data.levels.length,'Уровни должны отличаться диапазоном репутации')
+ return {amulet_required:data.amulets.map(x=>x.id),levels:data.levels.map(l=>({...l,patterns:l.patterns.map(p=>({trades:p.map(({cost,high,min_reputation,max_reputation,...t})=>{
+  if(min_reputation==='')min_reputation=l.min_reputation
+  if(max_reputation==='')max_reputation=l.max_reputation
+  check(min_reputation>=l.min_reputation&&max_reputation<=l.max_reputation,'Репутация сделки выходит за границы уровня')
+  range(min_reputation,max_reputation);range(cost,high)
+  check(high===''||cost!=='','Укажи начало диапазона цены')
+  t.items=t.items.map(encodeSlot)
+  t.result=encodeSlot(t.result)
+  t.min_reputation=min_reputation
+  t.max_reputation=max_reputation
+  if(cost!=='')t.reputation_cost=high===''?cost:[cost,high]
+  return t
+ })}))}))}
+}
+function update(){
+ $('feedback').textContent=''
+ try{localStorage.setItem(storage,JSON.stringify(data));$('save').textContent='✓  Черновик сохранён в браузере'}catch{$('save').textContent='Черновик только в этой вкладке'}
+ $('path').textContent='data/the_end_game/'+folders[mode]+'/'+data.names[mode]+'.json'
+ $('status').className=''
+ try{
+  check($('name').validity.valid,'Проверь имя файла')
+  const invalid=$('editor').querySelector(':invalid')
+  check(!invalid,invalid?.type==='number'?'Проверь числовые поля':'Проверь ID цели или предмета')
+  json=JSON.stringify(generate(),null,2)+'\n'
+  $('preview').innerHTML=json.replace(/"[^"]*"|-?\d+/g,(s,i)=>'<span class="'+(s[0]!=='"'?'n':json[i+s.length]===':'?'key':'str')+'">'+esc(s)+'</span>')
+  $('status').textContent='● Готово'
+ }catch(err){
+  json=''
+  $('preview').textContent=err.message
+  $('status').className='error'
+  $('status').textContent='Проверь поля'
+ }
+ $('copy').disabled=$('download').disabled=!json
+}
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{mode=i;render()})
+$('editor').onsubmit=e=>e.preventDefault()
+$('editor').oninput=e=>{
+ const x=e.target
+ if(x.dataset.i===undefined)return
+ const [o,k,change,parent]=bindings[x.dataset.i]
+ o[k]=x.type==='number'&&x.value!==''?Number(x.value):x.value
+ if(parent&&o[k]===parent[k])o[k]=''
+ if(mode===0&&data.levels.includes(o)){
+  bindings.forEach(([target,key,,level],i)=>{
+   if(level===o&&key===k&&target[key]==='')$('editor').querySelector('[data-i="'+i+'"]').value=o[k]
+  })
+ }
+ if(x.tagName==='SELECT'){if(change)change();render()}else update()
+}
+$('editor').onfocusout=e=>{
+ const x=e.target
+ const binding=bindings[x.dataset.i]
+ if(binding?.[3]&&x.value==='')x.value=binding[3][binding[1]]
+}
+$('editor').onclick=e=>{
+ const index=e.target.dataset.c
+ if(index!==undefined){commands[index]();render()}
+}
+$('name').oninput=e=>{data.names[mode]=e.target.value;update()}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(json);$('feedback').textContent='JSON скопирован'}catch{
+  const r=document.createRange();r.selectNodeContents($('preview'))
+  getSelection().removeAllRanges();getSelection().addRange(r)
+  $('feedback').textContent='JSON выделен. Нажми Ctrl + C.'
+ }
+}
+$('download').onclick=()=>{
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([json],{type:'application/json'}))
+ link.download=data.names[mode]+'.json'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),3000)
+}
+render()
+</script>
+</html>

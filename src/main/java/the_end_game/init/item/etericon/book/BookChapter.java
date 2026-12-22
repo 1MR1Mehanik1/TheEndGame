@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import the_end_game.init.item.etericon.book.data.BookJson;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +16,20 @@ import java.util.List;
 public record BookChapter(ResourceLocation id, Component title, Component subtitle, BookIcon icon,
         int order, int bookmark, int frame, int left, int right, int bookmarkWidth, int bookmarkHeight, int frameWidth, int frameHeight,
         BookIcon bookmarkImage, BookIcon frameImage, BookIcon leftImage, BookIcon rightImage,
+        boolean startUnlocked, List<UnlockCondition> unlocks, ChapterLayout layout) {
+    public BookChapter(ResourceLocation id, Component title, Component subtitle, BookIcon icon,
+        int order, int bookmark, int frame, int left, int right, int bookmarkWidth, int bookmarkHeight, int frameWidth, int frameHeight,
+        BookIcon bookmarkImage, BookIcon frameImage, BookIcon leftImage, BookIcon rightImage,
         boolean startUnlocked, List<UnlockCondition> unlocks) {
+        this(id, title, subtitle, icon, order, bookmark, frame, left, right, bookmarkWidth, bookmarkHeight, frameWidth, frameHeight,
+                bookmarkImage, frameImage, leftImage, rightImage, startUnlocked, unlocks, ChapterLayout.EMPTY);
+    }
+
+    public BookChapter withLayout(ChapterLayout value) {
+        return new BookChapter(id, title, subtitle, icon, order, bookmark, frame, left, right, bookmarkWidth, bookmarkHeight,
+                frameWidth, frameHeight, bookmarkImage, frameImage, leftImage, rightImage, startUnlocked, unlocks, value);
+    }
+
     public BookChapter {
         title = title == null ? Component.literal(id.toString()) : title;
         subtitle = subtitle == null ? Component.empty() : subtitle;
@@ -66,6 +80,7 @@ public record BookChapter(ResourceLocation id, Component title, Component subtit
             for (UnlockCondition condition : this.unlocks) { array.add(condition.toJson()); }
             json.add("unlock", array);
         }
+        layout.write(json);
         return json;
     }
 
@@ -89,7 +104,7 @@ public record BookChapter(ResourceLocation id, Component title, Component subtit
                 BookIcon.fromJson(json.get("left_image")),
                 BookIcon.fromJson(json.get("right_image")),
                 !json.has("start_unlocked") || json.get("start_unlocked").getAsBoolean(),
-                readUnlocks(json.get("unlock"))
+                readUnlocks(json.get("unlock")), ChapterLayout.read(json)
         );
     }
 

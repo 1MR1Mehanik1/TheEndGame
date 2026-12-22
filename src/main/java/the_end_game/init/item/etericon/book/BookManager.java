@@ -1,6 +1,7 @@
 package the_end_game.init.item.etericon.book;
 
 import the_end_game.init.item.etericon.EtericonApi;
+import the_end_game.init.item.etericon.book.data.BookJson;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

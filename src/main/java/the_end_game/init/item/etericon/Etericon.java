@@ -1,5 +1,6 @@
 package the_end_game.init.item.etericon;
 
+import the_end_game.init.item.etericon.book.condition.ResearchConditions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -28,7 +29,13 @@ public class Etericon extends Item {
 
     @Override public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
-        if (player != null && !context.getLevel().isClientSide && player instanceof ServerPlayer serverPlayer) { NetworkInit.open(serverPlayer); }
+        if (player instanceof ServerPlayer serverPlayer) {
+            if (player.isShiftKeyDown()) {
+                ResearchConditions.studyBlock(serverPlayer, context.getClickedPos());
+            } else {
+                NetworkInit.open(serverPlayer);
+            }
+        }
         return InteractionResult.SUCCESS;
     }
 

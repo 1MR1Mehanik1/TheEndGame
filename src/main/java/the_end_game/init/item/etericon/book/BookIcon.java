@@ -6,8 +6,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import the_end_game.init.item.etericon.book.data.BookJson;
 
 public sealed interface BookIcon permits BookIcon.ItemIcon, BookIcon.AtlasIcon, BookIcon.TextureIcon {
+    int NODE_ICON_MAX = 12;
     ResourceLocation ETERICON_GUI = ResourceLocation.fromNamespaceAndPath("the_end_game", "textures/other/book/etericon_gui.png");
 
     int width();

@@ -19,6 +19,7 @@ public class InitCreativeTabs {
                         output.accept(InitItem.ETERICON);
 
                         //=============[Item]=============
+                        output.accept(InitItem.UNSTABLE_DUST);
                         output.accept(InitItem.INKWELL);
                         output.accept(InitItem.WRITING_FEATHER);
                         output.accept(InitItem.AMULET_THREAD);

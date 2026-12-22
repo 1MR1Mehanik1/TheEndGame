@@ -7,6 +7,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import the_end_game.init.item.etericon.book.data.BookJson;
 import the_end_game.init.multiblock.Matcher;
 
 import java.util.ArrayList;
@@ -78,6 +79,10 @@ public sealed interface BookContent permits BookContent.Title, BookContent.Text,
                 yield new RecipeLink(recipe, grid, result, BookJson.parseComponent(json.get("caption"), provider));
             }
             case "multiblock" -> {
+                if (!json.has("layers") && json.has("id")) {
+                    var reference = ResourceLocation.tryParse(json.get("id").getAsString());
+                    yield reference == null ? null : new Multiblock(reference, List.of(), Map.of(), '0');
+                }
                 if (!json.has("layers") || !json.get("layers").isJsonArray()) { yield null; }
                 List<List<String>> layers = new ArrayList<>();
                 for (JsonElement layerElement : json.getAsJsonArray("layers")) {
@@ -304,6 +309,7 @@ public sealed interface BookContent permits BookContent.Title, BookContent.Text,
             JsonObject json = new JsonObject();
             json.addProperty("type", "multiblock");
             json.addProperty("id", this.id.toString());
+            if (this.layers.isEmpty()) return json;
             JsonArray layerArray = new JsonArray();
             for (List<String> layer : this.layers) {
                 JsonArray rows = new JsonArray();

@@ -11,6 +11,8 @@
     "vanilla_3x3.RecipeManagerMixin"
   ],
   "client": [
+    "font.EditBoxMixin",
+    "font.TextFieldHelperMixin",
     "vanilla_3x3.AbstractContainerScreenMixin"
   ],
   "injectors": {

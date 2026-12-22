@@ -1,292 +1,116 @@
 {
-  "amulet_required": [
-    "minecraft:diamond"
-  ],
+  "amulet_required": [],
   "levels": [
     {
-      "min_reputation": 0,
-      "trade_level": 0,
+      "min_reputation": -50,
+      "max_reputation": -1,
       "patterns": [
         {
           "trades": [
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 1 },
-                { "id": "minecraft:gunpowder", "count": 1 }
-              ],
-              "result": { "id": "minecraft:glowstone_dust", "count": 2 },
-              "max_uses": 12
-            },
-            {
-              "items": [
-                { "id": "minecraft:redstone", "count": 4 },
-                { "id": "minecraft:gunpowder", "count": 2 }
-              ],
-              "result": { "id": "minecraft:emerald", "count": 1 },
-              "max_uses": 12
-            },
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 1 },
-                { "id": "minecraft:redstone", "count": 2 },
-                { "id": "minecraft:gunpowder", "count": 3 }
-              ],
-              "result": { "id": "minecraft:glowstone_dust", "count": 3 },
-              "max_uses": 12
-            },
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 1 }
-              ],
-              "result": { "id": "minecraft:diamond", "count": 1 },
-              "max_uses": 4,
-              "type": "precious",
-              "max_reputation": 90,
-              "reputation_cost": 3
-            },
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 2 }
-              ],
-              "result": { "id": "minecraft:lapis_lazuli", "count": 4 },
-              "max_uses": 8,
-              "type": "reputation",
-              "min_reputation": 10,
-              "max_reputation": 100,
-              "reputation_cost": [1, 3]
-            }
-          ]
-        },
-        {
-          "trades": [
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 1 },
-                { "id": "minecraft:gunpowder", "count": 1 }
-              ],
-              "result": { "id": "minecraft:gunpowder", "count": 2 },
-              "max_uses": 12
-            },
-            {
-              "items": [
-                { "id": "minecraft:coal", "count": 4 },
-                { "id": "minecraft:gunpowder", "count": 2 }
-              ],
-              "result": { "id": "minecraft:emerald", "count": 1 },
-              "max_uses": 12
-            }
-          ]
-        },
-        {
-          "trades": [
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 1 },
-                { "id": "minecraft:redstone", "count": 2 },
-                { "id": "minecraft:gunpowder", "count": 3 }
-              ],
-              "result": { "id": "minecraft:glowstone_dust", "count": 2 },
-              "max_uses": 12
-            },
-            {
-              "items": [
-                { "id": "minecraft:coal", "count": 2 },
-                { "id": "minecraft:gunpowder", "count": 1 },
-                { "id": "minecraft:gunpowder", "count": 1 }
-              ],
-              "result": { "id": "minecraft:emerald", "count": 1 },
-              "max_uses": 12
-            }
+            {"type": "common", "max_uses": 4, "items": [{"id": "minecraft:emerald", "count": 3}, {"id": "minecraft:poppy", "count": 2}], "result": {"id": "minecraft:glass_bottle", "count": 1}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 6, "items": [{"id": "minecraft:emerald", "count": 3}, {"id": "minecraft:red_mushroom", "count": 2}], "result": {"id": "minecraft:feather", "count": 1}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 4, "items": [{"id": "minecraft:emerald", "count": 2}, {"id": "minecraft:sugar", "count": 1}], "result": {"id": "minecraft:sweet_berries", "count": 2}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 4, "items": [{"id": "minecraft:emerald", "count": 5}, {"id": "minecraft:clay_ball", "count": 3}], "result": {"id": "minecraft:slime_ball", "count": 1}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 6, "items": [{"id": "minecraft:emerald", "count": 3}, {"id": "minecraft:brown_mushroom", "count": 1}], "result": {"id": "minecraft:clay_ball", "count": 2}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 4, "items": [{"id": "minecraft:emerald", "count": 4}, {"id": "minecraft:sugar", "count": 2}], "result": {"id": "minecraft:redstone", "count": 2}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 3, "items": [{"id": "minecraft:emerald", "count": 6}, {"id": "minecraft:brown_mushroom", "count": 1}, {"id": "minecraft:red_mushroom", "count": 1}], "result": {"id": "minecraft:beetroot_soup", "count": 1}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 6, "items": [{"id": "minecraft:emerald", "count": 4}, {"id": "minecraft:clay_ball", "count": 1}], "result": {"id": "minecraft:iron_nugget", "count": 2}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 6, "items": [{"id": "minecraft:emerald", "count": 2}, {"id": "minecraft:sweet_berries", "count": 1}], "result": {"id": "minecraft:sugar", "count": 2}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 6, "items": [{"id": "minecraft:emerald", "count": 3}, {"id": "minecraft:clay_ball", "count": 2}], "result": {"id": "minecraft:brown_mushroom", "count": 1}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 6, "items": [{"id": "minecraft:emerald", "count": 3}, {"id": "minecraft:clay_ball", "count": 2}], "result": {"id": "minecraft:red_mushroom", "count": 1}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:red_mushroom", "count": 4}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:brown_mushroom", "count": 4}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:clay_ball", "count": 6}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:feather", "count": 4}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:sugar", "count": 6}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": -50, "max_reputation": -1},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:poppy", "count": 6}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": -50, "max_reputation": -1}
           ]
         }
       ]
     },
     {
-      "min_reputation": 25,
-      "trade_level": 1,
+      "min_reputation": 0,
+      "max_reputation": 49,
       "patterns": [
         {
           "trades": [
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 1 },
-                { "id": "minecraft:gunpowder", "count": 2 }
-              ],
-              "result": { "id": "minecraft:spider_eye", "count": 2 },
-              "max_uses": 12
-            },
-            {
-              "items": [
-                { "id": "minecraft:sugar", "count": 3 },
-                { "id": "minecraft:gunpowder", "count": 3 }
-              ],
-              "result": { "id": "minecraft:emerald", "count": 1 },
-              "max_uses": 12
-            }
-          ]
-        },
-        {
-          "trades": [
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 1 },
-                { "id": "minecraft:gunpowder", "count": 1 }
-              ],
-              "result": { "id": "minecraft:slime_ball", "count": 2 },
-              "max_uses": 12
-            },
-            {
-              "items": [
-                { "id": "minecraft:glass_bottle", "count": 3 },
-                { "id": "minecraft:gunpowder", "count": 2 }
-              ],
-              "result": { "id": "minecraft:emerald", "count": 1 },
-              "max_uses": 12
-            }
-          ]
-        },
-        {
-          "trades": [
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 1 },
-                { "id": "minecraft:sugar", "count": 2 },
-                { "id": "minecraft:gunpowder", "count": 3 }
-              ],
-              "result": { "id": "minecraft:spider_eye", "count": 2 },
-              "max_uses": 12
-            },
-            {
-              "items": [
-                { "id": "minecraft:glass_bottle", "count": 1 },
-                { "id": "minecraft:glowstone_dust", "count": 2 },
-                { "id": "minecraft:gunpowder", "count": 1 }
-              ],
-              "result": { "id": "minecraft:emerald", "count": 1 },
-              "max_uses": 12
-            }
+            {"type": "common", "max_uses": 10, "items": [{"id": "minecraft:emerald", "count": 2}, {"id": "minecraft:sugar_cane", "count": 1}], "result": {"id": "minecraft:glow_berries", "count": 2}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:emerald", "count": 2}, {"id": "minecraft:glowstone_dust", "count": 1}], "result": {"id": "minecraft:lapis_lazuli", "count": 2}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:emerald", "count": 1}, {"id": "minecraft:glow_berries", "count": 2}], "result": {"id": "minecraft:sugar_cane", "count": 4}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 10, "items": [{"id": "minecraft:emerald", "count": 3}, {"id": "minecraft:nether_wart", "count": 1}], "result": {"id": "minecraft:quartz", "count": 2}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:emerald", "count": 1}, {"id": "minecraft:ink_sac", "count": 2}], "result": {"id": "minecraft:gold_nugget", "count": 3}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 8, "items": [{"id": "minecraft:emerald", "count": 3}, {"id": "minecraft:sugar_cane", "count": 1}], "result": {"id": "minecraft:honey_bottle", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 10, "items": [{"id": "minecraft:emerald", "count": 2}, {"id": "minecraft:gunpowder", "count": 1}], "result": {"id": "minecraft:glowstone_dust", "count": 2}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 10, "items": [{"id": "minecraft:emerald", "count": 3}, {"id": "minecraft:nether_wart", "count": 2}], "result": {"id": "minecraft:gunpowder", "count": 2}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 10, "items": [{"id": "minecraft:emerald", "count": 2}, {"id": "minecraft:ink_sac", "count": 1}], "result": {"id": "minecraft:nether_wart", "count": 2}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 10, "items": [{"id": "minecraft:emerald", "count": 2}, {"id": "minecraft:glowstone_dust", "count": 1}], "result": {"id": "minecraft:ink_sac", "count": 2}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 8, "items": [{"id": "minecraft:emerald", "count": 2}, {"id": "minecraft:glass_bottle", "count": 1}], "result": {"id": "minecraft:potion", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 6, "items": [{"id": "minecraft:emerald", "count": 4}, {"id": "minecraft:gunpowder", "count": 1}], "result": {"id": "minecraft:splash_potion", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 10, "items": [{"id": "minecraft:emerald", "count": 2}, {"id": "minecraft:cornflower", "count": 2}], "result": {"id": "minecraft:glass_bottle", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 16, "items": [{"id": "minecraft:glow_berries", "count": 6}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 16, "items": [{"id": "minecraft:sugar_cane", "count": 8}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 16, "items": [{"id": "minecraft:nether_wart", "count": 6}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 16, "items": [{"id": "minecraft:gunpowder", "count": 4}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 16, "items": [{"id": "minecraft:ink_sac", "count": 4}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 16, "items": [{"id": "minecraft:dandelion", "count": 4}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 16, "items": [{"id": "minecraft:oxeye_daisy", "count": 2}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 16, "items": [{"id": "minecraft:azure_bluet", "count": 2}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "common", "max_uses": 16, "items": [{"id": "minecraft:cornflower", "count": 2}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": 0, "max_reputation": 49},
+            {"type": "precious", "max_uses": 8, "items": [{"id": "minecraft:torchflower", "count": 1}], "result": {"id": "minecraft:emerald", "count": 2}, "min_reputation": 0, "max_reputation": 49}
           ]
         }
       ]
     },
     {
       "min_reputation": 50,
-      "trade_level": 2,
+      "max_reputation": 89,
       "patterns": [
         {
           "trades": [
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 2 },
-                { "id": "minecraft:gunpowder", "count": 2 }
-              ],
-              "result": { "id": "minecraft:blaze_powder", "count": 1 },
-              "max_uses": 12
-            },
-            {
-              "items": [
-                { "id": "minecraft:glass_bottle", "count": 3 },
-                { "id": "minecraft:gunpowder", "count": 3 }
-              ],
-              "result": { "id": "minecraft:emerald", "count": 1 },
-              "max_uses": 12
-            }
-          ]
-        },
-        {
-          "trades": [
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 2 },
-                { "id": "minecraft:gunpowder", "count": 1 }
-              ],
-              "result": { "id": "minecraft:glistering_melon_slice", "count": 1 },
-              "max_uses": 12
-            },
-            {
-              "items": [
-                { "id": "minecraft:glowstone_dust", "count": 3 },
-                { "id": "minecraft:gunpowder", "count": 2 }
-              ],
-              "result": { "id": "minecraft:emerald", "count": 1 },
-              "max_uses": 12
-            }
+            {"type": "precious", "max_uses": 6, "items": [{"id": "minecraft:emerald", "count": 12}, {"id": "minecraft:blaze_rod", "count": 2}], "result": {"id": "minecraft:ancient_debris", "count": 1}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 12, "items": [{"id": "minecraft:emerald", "count": 4}, {"id": "minecraft:glass_bottle", "count": 1}], "result": {"id": "minecraft:dragon_breath", "count": 1}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:emerald", "count": 3}, {"id": "minecraft:lapis_lazuli", "count": 1}], "result": {"id": "minecraft:prismarine_shard", "count": 2}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:emerald", "count": 4}, {"id": "minecraft:quartz", "count": 1}], "result": {"id": "minecraft:amethyst_shard", "count": 2}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 16, "items": [{"id": "minecraft:gold_nugget", "count": 6}, {"id": "minecraft:lapis_lazuli", "count": 1}], "result": {"id": "minecraft:emerald", "count": 1}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 16, "items": [{"id": "minecraft:emerald", "count": 5}, {"id": "minecraft:sugar", "count": 1}, {"id": "minecraft:red_mushroom", "count": 1}], "result": {"id": "minecraft:experience_bottle", "count": 1}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 8, "items": [{"id": "minecraft:emerald", "count": 12}, {"id": "minecraft:amethyst_shard", "count": 2}], "result": {"id": "minecraft:trial_key", "count": 1}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:emerald", "count": 6}, {"id": "minecraft:nether_wart", "count": 2}], "result": {"id": "minecraft:blaze_rod", "count": 1}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:emerald", "count": 4}, {"id": "minecraft:red_mushroom", "count": 1}, {"id": "minecraft:brown_mushroom", "count": 1}], "result": {"id": "minecraft:fermented_spider_eye", "count": 1}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "common", "max_uses": 10, "items": [{"id": "minecraft:emerald", "count": 6}, {"id": "minecraft:sweet_berries", "count": 1}], "result": {"id": "minecraft:rabbit_foot", "count": 1}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:emerald", "count": 5}, {"id": "minecraft:slime_ball", "count": 2}], "result": {"id": "minecraft:magma_cream", "count": 1}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 16, "items": [{"id": "minecraft:amethyst_shard", "count": 4}], "result": {"id": "minecraft:emerald", "count": 2}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 16, "items": [{"id": "minecraft:prismarine_shard", "count": 4}], "result": {"id": "minecraft:emerald", "count": 2}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 16, "items": [{"id": "minecraft:blaze_rod", "count": 2}], "result": {"id": "minecraft:emerald", "count": 3}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 16, "items": [{"id": "minecraft:magma_cream", "count": 2}], "result": {"id": "minecraft:emerald", "count": 2}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 12, "items": [{"id": "minecraft:rabbit_foot", "count": 1}], "result": {"id": "minecraft:emerald", "count": 4}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 12, "items": [{"id": "minecraft:lily_of_the_valley", "count": 1}], "result": {"id": "minecraft:emerald", "count": 3}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 12, "items": [{"id": "minecraft:spore_blossom", "count": 1}], "result": {"id": "minecraft:emerald", "count": 4}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 12, "items": [{"id": "minecraft:pitcher_plant", "count": 1}], "result": {"id": "minecraft:emerald", "count": 4}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 12, "items": [{"id": "minecraft:rose_bush", "count": 1}], "result": {"id": "minecraft:emerald", "count": 3}, "min_reputation": 50, "max_reputation": 89},
+            {"type": "precious", "max_uses": 12, "items": [{"id": "minecraft:sunflower", "count": 1}], "result": {"id": "minecraft:emerald", "count": 3}, "min_reputation": 50, "max_reputation": 89}
           ]
         }
       ]
     },
     {
-      "min_reputation": 75,
-      "trade_level": 3,
+      "min_reputation": 90,
+      "max_reputation": 100,
       "patterns": [
         {
           "trades": [
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 5 },
-                { "id": "minecraft:gunpowder", "count": 3 }
-              ],
-              "result": { "id": "minecraft:ghast_tear", "count": 1 },
-              "max_uses": 12
-            },
-            {
-              "items": [
-                { "id": "minecraft:glowstone", "count": 4 },
-                { "id": "minecraft:gunpowder", "count": 1 }
-              ],
-              "result": { "id": "minecraft:emerald", "count": 2 },
-              "max_uses": 12
-            }
-          ]
-        },
-        {
-          "trades": [
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 5 },
-                { "id": "minecraft:gunpowder", "count": 2 }
-              ],
-              "result": { "id": "minecraft:ender_pearl", "count": 1 },
-              "max_uses": 12
-            },
-            {
-              "items": [
-                { "id": "minecraft:redstone_block", "count": 2 },
-                { "id": "minecraft:gunpowder", "count": 3 }
-              ],
-              "result": { "id": "minecraft:emerald", "count": 2 },
-              "max_uses": 12
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "min_reputation": 100,
-      "trade_level": 4,
-      "patterns": [
-        {
-          "trades": [
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 8 },
-                { "id": "minecraft:gunpowder", "count": 1 }
-              ],
-              "result": { "id": "minecraft:golden_apple", "count": 1 },
-              "max_uses": 12
-            }
-          ]
-        },
-        {
-          "trades": [
-            {
-              "items": [
-                { "id": "minecraft:emerald", "count": 10 },
-                { "id": "minecraft:gunpowder", "count": 2 }
-              ],
-              "result": { "id": "minecraft:experience_bottle", "count": 3 },
-              "max_uses": 12
-            }
+            {"type": "precious", "max_uses": 16, "items": [{"id": "minecraft:emerald", "count": 8}, {"id": "minecraft:glowstone_dust", "count": 1}, {"id": "minecraft:glass_bottle", "count": 1}], "result": {"id": "minecraft:potion", "count": 1}, "min_reputation": 90, "max_reputation": 100},
+            {"type": "common", "max_uses": 16, "items": [{"id": "minecraft:emerald", "count": 4}, {"id": "minecraft:gunpowder", "count": 1}], "result": {"id": "minecraft:fire_charge", "count": 2}, "min_reputation": 90, "max_reputation": 100},
+            {"type": "precious", "max_uses": 16, "items": [{"id": "minecraft:emerald", "count": 8}, {"id": "minecraft:blaze_rod", "count": 1}, {"id": "minecraft:lapis_lazuli", "count": 1}], "result": {"id": "minecraft:ender_pearl", "count": 1}, "min_reputation": 90, "max_reputation": 100},
+            {"type": "common", "max_uses": 12, "items": [{"id": "minecraft:emerald", "count": 5}, {"id": "minecraft:brown_mushroom", "count": 1}], "result": {"id": "minecraft:warped_fungus", "count": 1}, "min_reputation": 90, "max_reputation": 100},
+            {"type": "precious", "max_uses": 12, "items": [{"id": "minecraft:emerald", "count": 10}, {"id": "minecraft:dragon_breath", "count": 1}], "result": {"id": "minecraft:ghast_tear", "count": 1}, "min_reputation": 90, "max_reputation": 100},
+            {"type": "precious", "max_uses": 8, "items": [{"id": "minecraft:emerald", "count": 12}, {"id": "minecraft:nether_wart", "count": 1}, {"id": "minecraft:red_mushroom", "count": 1}], "result": {"id": "minecraft:wither_rose", "count": 1}, "min_reputation": 90, "max_reputation": 100},
+            {"type": "precious", "max_uses": 12, "items": [{"id": "minecraft:emerald", "count": 9}, {"id": "minecraft:feather", "count": 1}, {"id": "minecraft:rabbit_foot", "count": 1}], "result": {"id": "minecraft:phantom_membrane", "count": 1}, "min_reputation": 90, "max_reputation": 100},
+            {"type": "precious", "max_uses": 16, "items": [{"id": "minecraft:phantom_membrane", "count": 1}], "result": {"id": "minecraft:emerald", "count": 6}, "min_reputation": 90, "max_reputation": 100},
+            {"type": "precious", "max_uses": 12, "items": [{"id": "minecraft:ghast_tear", "count": 1}], "result": {"id": "minecraft:emerald", "count": 8}, "min_reputation": 90, "max_reputation": 100},
+            {"type": "precious", "max_uses": 16, "items": [{"id": "minecraft:ender_pearl", "count": 2}], "result": {"id": "minecraft:emerald", "count": 6}, "min_reputation": 90, "max_reputation": 100},
+            {"type": "precious", "max_uses": 12, "items": [{"id": "minecraft:dragon_breath", "count": 1}], "result": {"id": "minecraft:emerald", "count": 4}, "min_reputation": 90, "max_reputation": 100},
+            {"type": "precious", "max_uses": 8, "items": [{"id": "minecraft:wither_rose", "count": 1}], "result": {"id": "minecraft:emerald", "count": 8}, "min_reputation": 90, "max_reputation": 100},
+            {"type": "precious", "max_uses": 12, "items": [{"id": "minecraft:trial_key", "count": 1}], "result": {"id": "minecraft:emerald", "count": 10}, "min_reputation": 90, "max_reputation": 100}
           ]
         }
       ]

@@ -1,0 +1,248 @@
+{
+  "title": {
+    "translate": "etericon.teg.primary.theory_table.title"
+  },
+  "tooltip": {
+    "translate": "etericon.teg.primary.theory_table.tooltip"
+  },
+  "chapter": "the_end_game:primary_research",
+  "shape": "square",
+  "x": 0.0,
+  "y": -48.0,
+  "requires": [
+    {
+      "id": "the_end_game:primary_research/etericon",
+      "stage": 1
+    }
+  ],
+  "icon": {
+    "item": "the_end_game:table_theories",
+    "count": 1,
+    "width": 16,
+    "height": 16
+  },
+  "pages": [
+    {
+      "left": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.tools"
+          },
+          "center": true,
+          "scale": 0.78,
+          "color": "#FF2A1A0E",
+          "gap": 4
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.ink"
+          },
+          "scale": 0.62,
+          "color": "#FF3B2A1A",
+          "shadow": false,
+          "gap": 4
+        },
+        {
+          "type": "recipe",
+          "recipe": "the_end_game:teg_item_inkwell",
+          "grid": [
+            "minecraft:glass_bottle",
+            "minecraft:ink_sac",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "result": "the_end_game:inkwell",
+          "caption": "",
+          "gap": 2
+        },
+        {
+          "type": "recipe",
+          "recipe": "the_end_game:teg_item_writing_feather",
+          "grid": [
+            "minecraft:feather",
+            "minecraft:iron_nugget",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "result": "the_end_game:writing_feather",
+          "caption": "",
+          "gap": 2
+        }
+      ],
+      "right": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.base"
+          },
+          "center": true,
+          "scale": 0.78,
+          "color": "#FF2A1A0E",
+          "gap": 4
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.wood"
+          },
+          "scale": 0.62,
+          "color": "#FF3B2A1A",
+          "shadow": false,
+          "gap": 4
+        },
+        {
+          "type": "recipe",
+          "recipe": "the_end_game:teg_block_table",
+          "grid": [
+            "minecraft:dark_oak_slab",
+            "minecraft:dark_oak_slab",
+            "minecraft:dark_oak_slab",
+            "minecraft:dark_oak_fence",
+            "minecraft:dark_oak_planks",
+            "minecraft:dark_oak_fence",
+            "minecraft:dark_oak_fence",
+            "minecraft:honeycomb",
+            "minecraft:dark_oak_fence"
+          ],
+          "result": "the_end_game:table",
+          "caption": "",
+          "gap": 2
+        }
+      ]
+    },
+    {
+      "left": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.assembly"
+          },
+          "center": true,
+          "scale": 0.78,
+          "color": "#FF2A1A0E",
+          "gap": 4
+        },
+        {
+          "type": "multiblock",
+          "id": "the_end_game:selection_1",
+          "height": 76,
+          "gap": 4
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.place"
+          },
+          "scale": 0.62,
+          "color": "#FF3B2A1A",
+          "shadow": false,
+          "gap": 4
+        }
+      ],
+      "right": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.note"
+          },
+          "center": true,
+          "scale": 0.78,
+          "color": "#FF2A1A0E",
+          "gap": 4
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.hands"
+          },
+          "scale": 0.62,
+          "color": "#FF3B2A1A",
+          "shadow": false,
+          "gap": 4
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.observe"
+          },
+          "scale": 0.62,
+          "color": "#FF3B2A1A",
+          "shadow": false,
+          "gap": 4
+        }
+      ]
+    },
+    {
+      "left": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.work"
+          },
+          "center": true,
+          "scale": 0.78,
+          "color": "#FF2A1A0E",
+          "gap": 4
+        },
+        {
+          "type": "image",
+          "image": {
+            "item": "the_end_game:table_theories",
+            "count": 1,
+            "width": 24,
+            "height": 24
+          },
+          "caption": "",
+          "x": 46,
+          "y": 22,
+          "gap": 2
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.supply"
+          },
+          "scale": 0.62,
+          "color": "#FF3B2A1A",
+          "shadow": false,
+          "y": 54,
+          "gap": 4
+        }
+      ],
+      "right": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.result"
+          },
+          "center": true,
+          "scale": 0.78,
+          "color": "#FF2A1A0E",
+          "gap": 4
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.theory_table.learn"
+          },
+          "scale": 0.62,
+          "color": "#FF3B2A1A",
+          "shadow": false,
+          "gap": 4
+        }
+      ]
+    }
+  ]
+}

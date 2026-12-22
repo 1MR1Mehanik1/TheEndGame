@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import the_end_game.Main;
 import the_end_game.init.item.etericon.EtericonApi;
+import the_end_game.init.item.etericon.command.EtericonCommands;
 import the_end_game.init.multiblock.MultiblockCommand;
 
 import java.util.function.*;
@@ -26,7 +27,10 @@ public final class PlayerVariablesCommands {
                         .then(variable("stateMind", Variable.STATE_MIND))
                         .then(variable("stateMindMadness", Variable.STATE_MIND_MADNESS))
                         .then(variable("witchyReputation", Variable.WITCHY_REPUTATION)))
-                .then(MultiblockCommand.node()));
+                .then(MultiblockCommand.node())
+                .then(Commands.literal("etericon")
+                        .then(EtericonCommands.study())
+                        .then(EtericonCommands.validation())));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> variable(String name, Variable variable) {

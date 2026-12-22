@@ -1,10 +1,123 @@
 {
-  "title": { "translate": "etericon.teg.entry.etericon" },
-  "tooltip": { "translate": "etericon.teg.entry.etericon.tooltip" },
+  "title": {
+    "translate": "etericon.teg.entry.etericon"
+  },
+  "tooltip": {
+    "translate": "etericon.teg.entry.etericon.tooltip"
+  },
   "chapter": "the_end_game:primary_research",
+  "stage_fill": "shards",
   "shape": "pentagon",
-  "x": 0.0,
-  "y": 0.0,
-  "icon": { "item": "minecraft:writable_book" },
-  "start_unlocked": true
+  "x": 2.0,
+  "y": 37.0,
+  "start_unlocked": true,
+  "stages": [
+    {
+      "conditions": [
+        {
+          "type": "research",
+          "points": 1
+        }
+      ],
+      "pages": [
+        {
+          "id": "the_end_game:how_to_use",
+          "left": [
+            {
+              "type": "title",
+              "text": {
+                "translate": "etericon.the_end_game.page.how_to_use"
+              },
+              "center": true,
+              "scale": 0.95,
+              "color": "#FF2A1A0E",
+              "gap": 2
+            },
+            {
+              "type": "text",
+              "text": {
+                "translate": "etericon.the_end_game.page.how_to_use.text1"
+              },
+              "scale": 0.62,
+              "color": "#FF3B2A1A",
+              "shadow": false,
+              "gap": 2
+            },
+            {
+              "type": "text",
+              "text": {
+                "translate": "etericon.the_end_game.page.how_to_use.text2"
+              },
+              "scale": 0.62,
+              "color": "#FF3B2A1A",
+              "shadow": false,
+              "gap": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "conditions": [
+        {
+          "type": "research",
+          "points": 1
+        }
+      ],
+      "pages": [
+        {
+          "id": "the_end_game:how_to_use",
+          "left": [
+            {
+              "type": "title",
+              "text": {
+                "translate": "etericon.the_end_game.page.how_to_use"
+              },
+              "center": true,
+              "scale": 0.95,
+              "color": "#FF2A1A0E",
+              "gap": 2
+            },
+            {
+              "type": "text",
+              "text": {
+                "translate": "etericon.the_end_game.page.how_to_use.text1"
+              },
+              "scale": 0.62,
+              "color": "#FF3B2A1A",
+              "shadow": false,
+              "gap": 2
+            },
+            {
+              "type": "text",
+              "text": {
+                "translate": "etericon.the_end_game.page.how_to_use.text2"
+              },
+              "scale": 0.62,
+              "color": "#FF3B2A1A",
+              "shadow": false,
+              "gap": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "icon": {
+    "item": "minecraft:writable_book",
+    "count": 1,
+    "width": 16,
+    "height": 16
+  },
+  "pages": [
+    {
+      "left": [
+        {
+          "type": "multiblock",
+          "id": "the_end_game:selection_1",
+          "gap": 2
+        }
+      ]
+    }
+  ]
 }

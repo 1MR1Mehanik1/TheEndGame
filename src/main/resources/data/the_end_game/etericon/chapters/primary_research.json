@@ -1,6 +1,23 @@
 {
-  "title": { "translate": "etericon.teg.chapter.primary_research" },
-  "subtitle": { "translate": "etericon.teg.chapter.primary_research.subtitle" },
-  "icon": { "item": "minecraft:writable_book" },
-  "order": 0
+  "title": {
+    "translate": "etericon.teg.chapter.primary_research"
+  },
+  "subtitle": {
+    "translate": "etericon.teg.chapter.primary_research.subtitle"
+  },
+  "icon": {
+    "item": "minecraft:writable_book",
+    "count": 1,
+    "width": 16,
+    "height": 16
+  },
+  "order": 0,
+  "bookmark": 0,
+  "frame": 0,
+  "left": 0,
+  "right": 0,
+  "bookmark_width": 0,
+  "bookmark_height": 0,
+  "frame_width": 0,
+  "frame_height": 0
 }

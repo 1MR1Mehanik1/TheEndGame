@@ -1,0 +1,17 @@
+{
+  "location": {
+    "biomes": "minecraft:desert",
+    "dimension": "minecraft:overworld"
+  },
+  "entity": {
+    "type": "minecraft:cat",
+    "flags": {
+      "is_sprinting": true
+    },
+    "effects": {
+      "minecraft:glowing": {}
+    }
+  },
+  "title": "Кошка",
+  "action": "study"
+}

@@ -18,14 +18,58 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import the_end_game.init.block.table_theories.gui.TableTheoriesMenu;
+import the_end_game.init.InitItem;
+import the_end_game.init.item.theory.PageTheory;
 
 public class TableTheoriesEntity extends GCmaBlockEntity implements Container, MenuProvider {
     public static final int SLOTS = 12;
+
+    public static int supplySlot(ItemStack stack) {
+        if (stack.is(Items.PAPER)) return 0;
+        if (stack.is(InitItem.INKWELL.get())) return 1;
+        if (stack.is(InitItem.WRITING_FEATHER.get())) return 2;
+        return -1;
+    }
+
+    boolean storeSupply(ItemStack stack) {
+        int slot = supplySlot(stack);
+        if (slot < 0) return false;
+        if (getItem(slot).isEmpty()) {
+            setItem(slot, stack);
+            return true;
+        }
+        if (slot != 0) return false;
+        ItemStack paper = getItem(slot);
+        if (ItemStack.isSameItemSameComponents(paper, stack)) {
+            int amount = Math.min(stack.getCount(), paper.getMaxStackSize() - paper.getCount());
+            if (amount > 0) {
+                setItem(slot, paper.copyWithCount(paper.getCount() + amount));
+                stack.shrink(amount);
+                if (stack.isEmpty()) return true;
+            }
+        }
+        for (int spare = 4; spare < SLOTS; spare++) {
+            if (getItem(spare).isEmpty()) {
+                setItem(spare, stack);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static final int ROLL_TICKS = 18;
+    private long rollStart = -1;
+
+    float rollProgress(float partialTick) {
+        if (rollStart < 0 || level == null) return 1.0F;
+        return Mth.clamp((level.getGameTime() - rollStart + partialTick) / ROLL_TICKS, 0.0F, 1.0F);
+    }
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
     private float inkwellX = 9.0F;
@@ -167,9 +211,20 @@ public class TableTheoriesEntity extends GCmaBlockEntity implements Container, M
         this.savePoses(tag);
     }
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        ItemStack previous = items.get(3);
         super.loadAdditional(tag, registries);
         for (int i = 0; i < SLOTS; i++) this.items.set(i, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, this.items, registries);
+        if (level != null && level.isClientSide) {
+            ItemStack current = items.get(3);
+            if (!(current.getItem() instanceof PageTheory) || !PageTheory.isCompleted(current)
+                    || !(previous.getItem() instanceof PageTheory) || !current.has(InitItem.DATA_THEORY_ID.get())
+                    || !current.get(InitItem.DATA_THEORY_ID.get()).equals(previous.get(InitItem.DATA_THEORY_ID.get()))) {
+                rollStart = -1;
+            } else if (!PageTheory.isCompleted(previous)) {
+                rollStart = level.getGameTime();
+            }
+        }
         this.loadPoses(tag);
     }
 }

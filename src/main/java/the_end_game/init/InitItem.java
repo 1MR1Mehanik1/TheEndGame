@@ -37,6 +37,7 @@ public class InitItem {
     public static final DeferredItem<WritingFeather> WRITING_FEATHER = ITEMS.register("writing_feather", () -> new WritingFeather(new Item.Properties().stacksTo(1).durability(20)));
     public static final DeferredItem<PageTheory> PAGE_THEORY = ITEMS.register("page_theory", () -> new PageTheory(new Item.Properties().stacksTo(16)));
 
+    public static final DeferredItem<Item> UNSTABLE_DUST = ITEMS.register("unstable_dust", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> AMULET_THREAD = ITEMS.register("amulet_thread", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> PRIMAL_WITCH_AMULET = ITEMS.register("primal_witch_amulet", () -> new Item(new Item.Properties().stacksTo(1).durability(70)));
 

@@ -290,6 +290,11 @@ public final class EtericonApi {
             return this;
         }
 
+        public EntryBuilder stage(List<BookPage> pages, UnlockCondition... conditions) {
+            this.builder.stage(pages, conditions);
+            return this;
+        }
+
         public EntryBuilder icon(BookIcon icon) {
             this.builder.icon(icon);
             return this;

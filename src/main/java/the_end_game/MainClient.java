@@ -10,7 +10,6 @@ import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -23,10 +22,10 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import the_end_game.handler.util.Handler;
-import the_end_game.init.item.etericon.client.DevSelection;
-import the_end_game.init.*;
 import the_end_game.handler.witch_secret.WitchMerchantScreen;
+import the_end_game.init.*;
 import the_end_game.init.block.table_theories.gui.TableTheoriesScreen;
+import the_end_game.init.item.etericon.client.dev.DevSelection;
 import the_end_game.init.item.theory.PageTheory;
 
 @Mod(value = Main.MOD_ID, dist = Dist.CLIENT)

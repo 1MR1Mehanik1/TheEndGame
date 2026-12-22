@@ -1,0 +1,93 @@
+{
+  "title": {
+    "translate": "etericon.teg.primary.unstable_dust.title"
+  },
+  "tooltip": {
+    "translate": "etericon.teg.primary.unstable_dust.tooltip"
+  },
+  "chapter": "the_end_game:primary_research",
+  "x": 112,
+  "y": -32,
+  "requires": [
+    "the_end_game:primary_research/primitive_ornament",
+    "the_end_game:primary_research/witch_goods"
+  ],
+  "shape": "star8",
+  "icon": {
+    "item": "the_end_game:unstable_dust",
+    "width": 16,
+    "height": 16
+  },
+  "pages": [
+    {
+      "left": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.unstable_dust.left"
+          },
+          "scale": 0.78,
+          "center": true,
+          "gap": 4
+        },
+        {
+          "type": "image",
+          "image": {
+            "item": "the_end_game:unstable_dust",
+            "width": 24,
+            "height": 24
+          },
+          "x": 46,
+          "y": 22
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.unstable_dust.left_text"
+          },
+          "scale": 0.62,
+          "center": false,
+          "gap": 4,
+          "y": 54
+        }
+      ],
+      "right": [
+        {
+          "type": "title",
+          "text": {
+            "translate": "etericon.teg.primary.unstable_dust.right"
+          },
+          "scale": 0.78,
+          "center": true,
+          "gap": 4
+        },
+        {
+          "type": "image",
+          "image": {
+            "item": "minecraft:stone",
+            "width": 24,
+            "height": 24
+          },
+          "x": 46,
+          "y": 22
+        },
+        {
+          "type": "text",
+          "text": {
+            "translate": "etericon.teg.primary.unstable_dust.right_text"
+          },
+          "scale": 0.62,
+          "center": false,
+          "gap": 4,
+          "y": 54
+        }
+      ]
+    }
+  ],
+  "unlock": [
+    {
+      "type": "advancement",
+      "advancement": "the_end_game:etericon/unstable_dust"
+    }
+  ]
+}

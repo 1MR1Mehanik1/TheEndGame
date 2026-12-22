@@ -19,6 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import the_end_game.init.InitItem;
+import the_end_game.init.item.theory.PageTheory;
 
 public class TableTheoriesRenderer extends GCmaBlockRenderer {
     private static final int DISPLAY_SLOT_START = 4;
@@ -51,7 +52,7 @@ public class TableTheoriesRenderer extends GCmaBlockRenderer {
         boolean inkwell = false;
         boolean ink = false;
         boolean feather = false;
-        boolean theory = false;
+        ItemStack sheet = ItemStack.EMPTY;
         if (blockEntity instanceof TableTheoriesEntity table) {
             for (int slot = 0; slot < TableTheoriesEntity.SLOTS; slot++) {
                 ItemStack stack = table.getItem(slot);
@@ -67,7 +68,7 @@ public class TableTheoriesRenderer extends GCmaBlockRenderer {
                     ink = false;
                 }
                 if (slot == 2 && stack.is(InitItem.WRITING_FEATHER.get())) feather = true;
-                if (slot == 3 && stack.is(InitItem.PAGE_THEORY.get())) theory = true;
+                if (slot == 3 && stack.getItem() instanceof PageTheory) sheet = stack;
             }
         }
 
@@ -76,7 +77,10 @@ public class TableTheoriesRenderer extends GCmaBlockRenderer {
         setBone(model, "leaf_4", paperCount >= 8);
         setBone(model, "leaf_8", paperCount >= 16);
         setBone(model, "leaf_16", paperCount >= 32);
-        setBone(model, "paper_researches", theory);
+        boolean completed = !sheet.isEmpty() && PageTheory.isCompleted(sheet);
+        setBone(model, "paper_researches", !sheet.isEmpty());
+        float progress = completed && blockEntity instanceof TableTheoriesEntity table ? table.rollProgress(partialTick) : 0.0F;
+        animateSheet(model, !sheet.isEmpty(), progress);
         setBone(model, "inkwell", inkwell);
         setBone(model, "ink", ink);
         setBone(model, "stopper", inkwell && !feather);
@@ -137,6 +141,29 @@ public class TableTheoriesRenderer extends GCmaBlockRenderer {
             featherInInkwell.setPositionY(0.0F);
             featherInInkwell.setPositionZ(0.0F);
             featherInInkwell.setRotationY((float) Math.toRadians(table.featherInkwellYaw()));
+        }
+    }
+
+    private static void animateSheet(GCmaModel model, boolean present, float progress) {
+        float rolled = progress * progress * (3.0F - 2.0F * progress);
+        float remaining = 1.0F - rolled;
+        setBone(model, "theory", present && remaining > 0.001F);
+        setBone(model, "ready", present && rolled > 0.001F);
+        GCmaBone sheet = model.getBone("theory").orElse(null);
+        if (sheet != null) {
+            sheet.setScaleZ(Math.max(0.001F, remaining));
+            sheet.setPositionZ(-0.5F * rolled);
+        }
+        GCmaBone roll = model.getBone("ready").orElse(null);
+        if (roll != null) {
+            float diameter = Mth.sqrt(rolled);
+            float angle = Mth.TWO_PI * 2.0F * (diameter - 1.0F);
+            float support = 0.5F * diameter * (Math.abs(Mth.sin(angle)) + Math.abs(Mth.cos(angle)));
+            roll.setScaleY(Math.max(0.001F, diameter));
+            roll.setScaleZ(Math.max(0.001F, diameter));
+            roll.setRotationX(angle);
+            roll.setPositionY(support - 0.5F);
+            roll.setPositionZ(-5.5F * remaining);
         }
     }
 

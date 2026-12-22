@@ -3,8 +3,7 @@ package the_end_game.init.item.etericon.book;
 import com.google.gson.JsonObject;
 import net.minecraft.resources.ResourceLocation;
 
-public sealed interface UnlockCondition permits UnlockCondition.Research, UnlockCondition.Theory, UnlockCondition.Craft, UnlockCondition.Study, UnlockCondition.Kill {
-    UnlockShape shape();
+public sealed interface UnlockCondition permits UnlockCondition.Research, UnlockCondition.Theory, UnlockCondition.Craft, UnlockCondition.Study, UnlockCondition.Kill, UnlockCondition.Advancement, UnlockCondition.Item {
     boolean isSatisfied(BookProgress progress);
     JsonObject toJson();
 
@@ -29,6 +28,14 @@ public sealed interface UnlockCondition permits UnlockCondition.Research, Unlock
                 ResourceLocation id = readLocation(json, "entity");
                 yield id == null ? null : new Kill(id, json.has("count") ? json.get("count").getAsInt() : 1);
             }
+            case "advancement" -> {
+                ResourceLocation id = readLocation(json, "advancement");
+                yield id == null ? null : new Advancement(id);
+            }
+            case "item" -> {
+                ResourceLocation id = readLocation(json, "item");
+                yield id == null ? null : new Item(id, json.has("count") ? json.get("count").getAsInt() : 1);
+            }
             default -> null;
         };
     }
@@ -41,8 +48,7 @@ public sealed interface UnlockCondition permits UnlockCondition.Research, Unlock
     record Research(int points) implements UnlockCondition {
         public Research { points = Math.max(0, points); }
 
-        @Override public UnlockShape shape() { return UnlockShape.CIRCLE; }
-        @Override public boolean isSatisfied(BookProgress progress) { return false; }
+        @Override public boolean isSatisfied(BookProgress progress) { return progress.researchPoints() >= points; }
         @Override public JsonObject toJson() {
             JsonObject json = new JsonObject();
             json.addProperty("type", "research");
@@ -52,7 +58,6 @@ public sealed interface UnlockCondition permits UnlockCondition.Research, Unlock
     }
 
     record Theory(ResourceLocation theory) implements UnlockCondition {
-        @Override public UnlockShape shape() { return UnlockShape.SQUARE; }
         @Override public boolean isSatisfied(BookProgress progress) { return progress.completedTheories().contains(this.theory); }
         @Override public JsonObject toJson() {
             JsonObject json = new JsonObject();
@@ -63,7 +68,6 @@ public sealed interface UnlockCondition permits UnlockCondition.Research, Unlock
     }
 
     record Craft(ResourceLocation item) implements UnlockCondition {
-        @Override public UnlockShape shape() { return UnlockShape.STAR4; }
         @Override public boolean isSatisfied(BookProgress progress) { return progress.craftedItems().contains(this.item); }
         @Override public JsonObject toJson() {
             JsonObject json = new JsonObject();
@@ -74,7 +78,6 @@ public sealed interface UnlockCondition permits UnlockCondition.Research, Unlock
     }
 
     record Study(ResourceLocation target) implements UnlockCondition {
-        @Override public UnlockShape shape() { return UnlockShape.PENTAGON; }
         @Override public boolean isSatisfied(BookProgress progress) { return progress.studiedTargets().contains(this.target); }
         @Override public JsonObject toJson() {
             JsonObject json = new JsonObject();
@@ -87,13 +90,35 @@ public sealed interface UnlockCondition permits UnlockCondition.Research, Unlock
     record Kill(ResourceLocation entity, int count) implements UnlockCondition {
         public Kill { count = Math.max(1, count); }
 
-        @Override public UnlockShape shape() { return UnlockShape.STAR8; }
         @Override public boolean isSatisfied(BookProgress progress) { return progress.kills().getOrDefault(this.entity, 0) >= this.count; }
         @Override public JsonObject toJson() {
             JsonObject json = new JsonObject();
             json.addProperty("type", "kill");
             json.addProperty("entity", this.entity.toString());
             json.addProperty("count", this.count);
+            return json;
+        }
+    }
+
+    record Advancement(ResourceLocation advancement) implements UnlockCondition {
+        @Override public boolean isSatisfied(BookProgress progress) { return progress.hasAdvancement(advancement); }
+        @Override public JsonObject toJson() {
+            JsonObject json = new JsonObject();
+            json.addProperty("type", "advancement");
+            json.addProperty("advancement", advancement.toString());
+            return json;
+        }
+    }
+
+    record Item(ResourceLocation item, int count) implements UnlockCondition {
+        public Item { count = Math.max(1, count); }
+
+        @Override public boolean isSatisfied(BookProgress progress) { return progress.itemCount(item) >= count; }
+        @Override public JsonObject toJson() {
+            JsonObject json = new JsonObject();
+            json.addProperty("type", "item");
+            json.addProperty("item", item.toString());
+            json.addProperty("count", count);
             return json;
         }
     }

@@ -19,7 +19,7 @@ import the_end_game.init.item.etericon.book.BookEntry;
 import the_end_game.init.item.etericon.book.UnlockCondition;
 import the_end_game.init.item.etericon.client.ClientEtericonData;
 import the_end_game.init.item.etericon.client.EtericonScreen;
-import the_end_game.init.item.etericon.network.EditorEntryActionPayload;
+import the_end_game.init.item.etericon.network.editor.EditorEntryActionPayload;
 import the_end_game.init.item.theory.PageTheory;
 import the_end_game.init.item.theory.research.TheoryResearchRegistry;
 
@@ -241,11 +241,30 @@ public final class EditorDependencies {
             boolean checked = entry.requires().contains(parent.id());
             hoverFill(graphics, x, rowY, width);
             drawCheckbox(graphics, x + 2, rowY + 2, checked);
-            Component label = fit(parent.title().getString(), width - 20);
+            boolean staged = checked && parent.hasStages();
+            int checkWidth = staged ? width - 76 : width;
+            Component label = fit(parent.title().getString(), checkWidth - 16);
             this.screen.drawScaledText(graphics, label, x + 13, rowY + 3, ROW_SCALE, checked ? TEXT : TEXT_DIM, false);
             String parentId = parent.id().toString();
             String entryId = entry.id().toString();
-            this.screen.addClickable(x, rowY, width, ROW_HEIGHT, () -> {
+            if (staged) {
+                int limit = parent.stages().size();
+                int current = entry.requiredStage(parent.id());
+                if (current > limit) current = 0;
+                int left = x + checkWidth;
+                Component text = current == 0 ? Component.translatable("gui.the_end_game.etericon.editor.dep.full")
+                        : Component.translatable("gui.the_end_game.etericon.editor.dep.stage", current);
+                screen.drawCentered(graphics, text, left + 38, rowY + 3, ROW_SCALE, TEXT);
+                for (int direction : new int[]{-1, 1}) {
+                    int arrow = left + (direction == 1 ? 64 : 0);
+                    int next = Math.floorMod(current + direction, limit + 1);
+                    screen.drawBorder(graphics, arrow, rowY, 12, 11, BORDER);
+                    screen.drawCentered(graphics, Component.literal(direction < 0 ? "<" : ">"), arrow + 6, rowY + 3, ROW_SCALE, TEXT);
+                    screen.addClickable(arrow, rowY, 12, 11, () -> PacketDistributor.sendToServer(
+                            new EditorEntryActionPayload(EditorEntryActionPayload.CONFIGURE, entryId, "parent_stage 0 " + next + " " + parentId)));
+                }
+            }
+            this.screen.addClickable(x, rowY, checkWidth, ROW_HEIGHT, () -> {
                 PacketDistributor.sendToServer(checked
                         ? EditorEntryActionPayload.removeParent(entryId, parentId)
                         : EditorEntryActionPayload.addParent(entryId, parentId));
@@ -259,12 +278,11 @@ public final class EditorDependencies {
             emptyLabel(graphics, x, y, width);
             return;
         }
-        ResourceLocation selected = selectedTheory(entry);
         int end = Math.min(rows.size(), this.scroll + VISIBLE_ROWS);
         for (int index = this.scroll; index < end; index++) {
             TheoryResearchRegistry.Research research = rows.get(index);
             int rowY = y + (index - this.scroll) * ROW_HEIGHT;
-            boolean checked = research.id().equals(selected);
+            boolean checked = entry.unlocks().contains(new UnlockCondition.Theory(research.id()));
             hoverFill(graphics, x, rowY, width);
             drawCheckbox(graphics, x + 2, rowY + 2, checked);
             Component label = fit(theoryName(research.id()).getString(), width - 20);
@@ -276,7 +294,7 @@ public final class EditorDependencies {
             String theoryId = research.id().toString();
             String entryId = entry.id().toString();
             this.screen.addClickable(x, rowY, width, ROW_HEIGHT, () -> {
-                PacketDistributor.sendToServer(EditorEntryActionPayload.setTheory(entryId, checked ? "" : theoryId));
+                PacketDistributor.sendToServer(EditorEntryActionPayload.setTheory(entryId, theoryId));
             });
         }
     }
@@ -295,7 +313,7 @@ public final class EditorDependencies {
 
     private void drawTheoryTooltip(GuiGraphics graphics, TheoryResearchRegistry.Research research, int rowY) {
         Component name = theoryName(research.id());
-        Component meta = Component.literal(research.id() + "  " + Math.round(research.chance() * 100.0F) + "%  " + research.difficulty().name().toLowerCase(Locale.ROOT));
+        Component meta = Component.literal(research.id() + "  " + Math.round(research.chance() * 100.0F) + "%  " + research.minDifficulty() + "–" + research.maxDifficulty());
         int width = Math.max(textWidth(name.getString(), ROW_SCALE) + MODEL_SIZE + 14, textWidth(meta.getString(), HINT_SCALE) + MODEL_SIZE + 14);
         int height = 30;
         int viewX = this.screen.mapScene().mapViewX();
@@ -314,13 +332,13 @@ public final class EditorDependencies {
     }
 
     private void drawTheoryModel(GuiGraphics graphics, TheoryResearchRegistry.Research research, int x, int y, int size) {
-        Block block = TheoryResearchRegistry.blockOf(research.id());
+        Block block = research.blockIcon();
         if (block != null) {
             ItemStack stack = new ItemStack(block.asItem());
             if (!stack.isEmpty()) { this.screen.drawStack(graphics, stack, x, y, size); }
             return;
         }
-        EntityType<?> type = TheoryResearchRegistry.entityTypeOf(research.id());
+        EntityType<?> type = research.entityIcon();
         Minecraft minecraft = Minecraft.getInstance();
         if (type == null || minecraft.level == null) { return; }
         Entity entity = type.create(minecraft.level);
@@ -383,13 +401,6 @@ public final class EditorDependencies {
 
     private static boolean matches(String name, ResourceLocation id, String query) {
         return name.toLowerCase(Locale.ROOT).contains(query) || id.toString().toLowerCase(Locale.ROOT).contains(query);
-    }
-
-    private static ResourceLocation selectedTheory(BookEntry entry) {
-        for (UnlockCondition condition : entry.unlocks()) {
-            if (condition instanceof UnlockCondition.Theory theory) { return theory.theory(); }
-        }
-        return null;
     }
 
     private static Component theoryName(ResourceLocation id) {

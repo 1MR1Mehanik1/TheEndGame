@@ -36,6 +36,7 @@ public final class MultiblockReloadListener extends SimpleJsonResourceReloadList
     }
 
     public static void register() {
+        NeoForge.EVENT_BUS.addListener(StructurePayload::sync);
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new MultiblockReloadListener()));
     }
 
