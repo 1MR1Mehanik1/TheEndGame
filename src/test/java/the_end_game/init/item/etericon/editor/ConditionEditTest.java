@@ -17,7 +17,9 @@ import the_end_game.init.item.etericon.network.editor.MoveEntriesPayload;
 
 public final class ConditionEditTest {
     public static void run(RegistryFriendlyByteBuf buffer) {
+        the_end_game.init.item.etericon.client.editor.pages.PageEditorTest.run(buffer);
         ChapterEditorTest.run(buffer.registryAccess());
+        MapEditsTest.run(buffer);
         var id = ResourceLocation.parse("test:edit");
         var old = new UnlockCondition.Kill(ResourceLocation.parse("minecraft:zombie"), 4);
         var replacement = new UnlockCondition.Kill(ResourceLocation.parse("test:burning"), 2);
@@ -34,6 +36,15 @@ public final class ConditionEditTest {
         var child = BookEntry.builder(childId).chapter(id).requires(id).visibility(EntryVisibility.UNTIL_REQUIREMENTS).build();
         var catalog = new BookCatalog(Map.of(), Map.of(id, entry, childId, child), Map.of());
         var gated = EntrySettings.apply(child, catalog, "parent_stage 0 1 " + id);
+        for (var mode : EntryVisibility.values()) {
+            var configured = EntrySettings.apply(gated, catalog, "visibility 0 1 " + mode.getSerializedName());
+            var saved = BookEntry.fromJson(childId, configured.toJson(buffer.registryAccess()), Map.of(), buffer.registryAccess());
+            if (saved.visibility() != mode || saved.requiredStage(id) != 1) throw new AssertionError(mode);
+        }
+        if (EntrySettings.apply(gated, catalog, "visibility 0 1 unknown") != null) throw new AssertionError("Unknown visibility");
+        var hint = EntrySettings.apply(gated, catalog, "visibility 0 1 hidden_with_line");
+        var next = BookEntry.builder(ResourceLocation.parse("test:next")).chapter(id).requires(childId)
+                .visibility(EntryVisibility.UNTIL_PARENTS_VISIBLE).build();
         var moved = gated.moved(-13, 17);
         var restored = BookEntry.fromJson(childId, moved.toJson(buffer.registryAccess()), Map.of(), buffer.registryAccess());
         if (restored.requiredStage(id) != 1 || restored.x() != child.x() - 13 || restored.y() != child.y() + 17)
@@ -42,7 +53,11 @@ public final class ConditionEditTest {
         progress.setState(id, EntryState.AVAILABLE);
         progress.setStage(id, 0);
         if (restored.isVisible(progress) || progress.requirementsMet(restored)) throw new AssertionError("Early access");
+        if (hint.isVisible(progress, catalog) || next.isVisible(progress, catalog)) throw new AssertionError("Hidden dependency");
         progress.setStage(id, 1);
+        if (!hint.isVisible(progress, catalog)) throw new AssertionError("Hint reveal");
+        if (!next.isVisible(progress, new BookCatalog(Map.of(), Map.of(childId, hint), Map.of())))
+            throw new AssertionError("Visible dependency");
         if (!restored.isVisible(progress) || !progress.requirementsMet(restored) || progress.requirementsMet(child))
             throw new AssertionError("Parent stage threshold");
         if (EntrySettings.apply(child, catalog, "parent_stage 0 3 " + id) != null)

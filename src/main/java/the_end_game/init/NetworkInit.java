@@ -61,8 +61,10 @@ import the_end_game.init.item.etericon.network.dev.SaveStructurePayload;
 import the_end_game.init.item.etericon.network.dev.SetDevModePayload;
 import the_end_game.init.item.etericon.network.editor.ConditionCatalogPayload;
 import the_end_game.init.item.etericon.network.editor.EditConditionPayload;
+import the_end_game.init.item.etericon.network.editor.EditPagesPayload;
 import the_end_game.init.item.etericon.network.editor.EditorCreateEntryPayload;
 import the_end_game.init.item.etericon.network.editor.MoveEntriesPayload;
+import the_end_game.init.item.etericon.network.editor.MapEditPayload;
 import the_end_game.init.item.etericon.network.editor.EditorEntryActionPayload;
 import the_end_game.init.item.etericon.network.editor.EditorModePayload;
 import the_end_game.init.item.etericon.network.editor.SetEditorModePayload;
@@ -112,6 +114,12 @@ public final class NetworkInit {
         etericon.playToServer(SetDevModePayload.TYPE, SetDevModePayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleSetDevMode(payload, context)));
         etericon.playToServer(SaveStructurePayload.TYPE, SaveStructurePayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleSaveStructure(payload, context)));
         etericon.playToServer(SetEditorModePayload.TYPE, SetEditorModePayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleSetEditorMode(payload, context)));
+        etericon.playToServer(MapEditPayload.TYPE, MapEditPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player) || !allowEditor(player)) return;
+            var result = EtericonEditor.batch(player, payload);
+            if (!result.ok() || payload.action() == MapEditPayload.Action.UNDO || payload.action() == MapEditPayload.Action.REDO)
+                player.displayClientMessage(result.message(), true);
+        }));
         etericon.playToServer(MoveEntriesPayload.TYPE, MoveEntriesPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player) || !allowEditor(player)) return;
             var result = EtericonEditor.move(player, payload.version(), payload.ids(), payload.dx(), payload.dy());
@@ -119,6 +127,12 @@ public final class NetworkInit {
         }));
         etericon.playToServer(EditorCreateEntryPayload.TYPE, EditorCreateEntryPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleEditorCreate(payload, context)));
         etericon.playToServer(EditorEntryActionPayload.TYPE, EditorEntryActionPayload.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> handleEditorAction(payload, context)));
+        etericon.playBidirectional(EditPagesPayload.TYPE, EditPagesPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer player) {
+                String status = allowEditor(player) ? the_end_game.init.item.etericon.editor.PageEdits.save(player, payload) : "readonly";
+                context.reply(new EditPagesPayload(payload.entry(), payload.version(), status));
+            } else if (FMLEnvironment.dist == Dist.CLIENT) ClientPayloadHandler.handlePages(payload);
+        }));
         etericon.playBidirectional(EditConditionPayload.TYPE, EditConditionPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) {
                 context.reply(payload.reply(allowEditor(player) ? ConditionEditor.handle(player, payload) : "readonly"));
@@ -238,6 +252,7 @@ public final class NetworkInit {
     private static void handleEditorAction(EditorEntryActionPayload payload, IPayloadContext context) {
         if (!(context.player() instanceof ServerPlayer player) || !allowEditor(player)) { return; }
         EtericonEditor.Result result = switch (payload.action()) {
+            case EditorEntryActionPayload.TEXT -> EtericonEditor.text(player, payload.entryId(), payload.parentId());
             case EditorEntryActionPayload.MAP -> EtericonEditor.mapAction(player, payload.entryId(), payload.parentId());
             case EditorEntryActionPayload.CONFIGURE -> EtericonEditor.configure(player, payload.entryId(), payload.parentId());
             case EditorEntryActionPayload.ADD_PARENT -> EtericonEditor.addParent(player, payload.entryId(), payload.parentId());
@@ -336,7 +351,7 @@ public final class NetworkInit {
         BookProgress progress = EtericonApi.getProgress(player);
         refreshEntry(player, catalog, progress);
         HOLDS.remove(player.getUUID());
-        if (!entry.isVisible(progress) || progress.stateOf(entry) == EntryState.LOCKED) { sync(player); return; }
+        if (!entry.isVisible(progress, catalog) || progress.stateOf(entry) == EntryState.LOCKED) { sync(player); return; }
         if (EntryAccess.needsHold(entry, progress)) {
             HOLDS.put(player.getUUID(), new Hold(entry.id(), net.minecraft.Util.getMillis()));
             return;
@@ -358,7 +373,7 @@ public final class NetworkInit {
         if (entry == null) { return; }
         BookProgress progress = EtericonApi.getProgress(player);
         refreshEntry(player, catalog, progress);
-        if (!entry.isVisible(progress) || progress.stateOf(entry) != EntryState.AVAILABLE) { sync(player); return; }
+        if (!entry.isVisible(progress, catalog) || progress.stateOf(entry) != EntryState.AVAILABLE) { sync(player); return; }
         boolean opening = payload.stage() == -1;
         List<UnlockCondition> conditions;
         if (opening) {

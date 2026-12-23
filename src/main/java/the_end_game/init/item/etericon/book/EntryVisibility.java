@@ -7,6 +7,8 @@ public enum EntryVisibility implements StringRepresentable {
     ALWAYS("always"),
     UNTIL_OPENED("until_opened"),
     UNTIL_REQUIREMENTS("until_requirements"),
+    UNTIL_PARENTS_VISIBLE("until_parents_visible"),
+    HIDDEN_WITH_LINE("hidden_with_line"),
     HIDDEN_UNTIL("hidden_until");
 
     public static final Codec<EntryVisibility> CODEC = StringRepresentable.fromEnum(EntryVisibility::values);

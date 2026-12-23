@@ -2,7 +2,7 @@
   "title": "2323",
   "chapter": "the_end_game:primary_research",
   "shape": "circle",
-  "x": -55.0,
+  "x": -121.0,
   "y": 86.85034,
   "requires": [
     "the_end_game:primary_research/etericon"

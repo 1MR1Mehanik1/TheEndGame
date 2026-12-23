@@ -74,7 +74,7 @@ final class TexturePicker {
     }
 
     private boolean overImage() {
-        return screen.isInside(screen.sceneMouseX(), screen.sceneMouseY(), left, top, shownW, shownH);
+        return screen.isInside(screen.editorMouseX(), screen.editorMouseY(), left, top, shownW, shownH);
     }
 
     private int u(double mx) {
@@ -87,11 +87,11 @@ final class TexturePicker {
 
     boolean press() {
         if (!atlas || !overImage()) return false;
-        startU = u(screen.sceneMouseX());
-        startV = v(screen.sceneMouseY());
+        startU = u(screen.editorMouseX());
+        startV = v(screen.editorMouseY());
         field = -1;
         dragging = true;
-        return drag(screen.sceneMouseX(), screen.sceneMouseY(), false);
+        return drag(screen.editorMouseX(), screen.editorMouseY(), false);
     }
 
     boolean drag(double mx, double my, boolean release) {
@@ -111,7 +111,7 @@ final class TexturePicker {
             if (field >= 0) adjust(field, -delta);
             return;
         }
-        int mx = screen.sceneMouseX(), my = screen.sceneMouseY();
+        int mx = screen.editorMouseX(), my = screen.editorMouseY();
         int anchorU = u(mx), anchorV = v(my);
         double factor = delta < 0 ? 0.5 : 2;
         viewW = Math.clamp((int) Math.round(viewW * factor), Math.min(4, width), width);
@@ -171,11 +171,11 @@ final class TexturePicker {
         String path = texture.getPath();
         ui.label(g, Component.literal(screen.font().plainSubstrByWidth(path, 246, true)), 7, 7, 156);
         ui.button(g, 168, 4, 62, Component.translatable("gui.the_end_game.etericon.editor.back"), ui::returnFromTexture);
-        g.fill(x + 5, y + 21, x + 131, y + 133, 0xFF493A34);
-        g.fill(left, top, left + shownW, top + shownH, 0xFF958B80);
+        g.fill(x + 5, y + 21, x + 131, y + 133, EditorTheme.FIELD);
+        g.fill(left, top, left + shownW, top + shownH, EditorTheme.BORDER);
         g.blit(texture, left, top, shownW, shownH, (float) viewX, (float) viewY, viewW, viewH, width, height);
         if (atlas) outline(g);
-        g.fill(x + 136, y + 21, x + 169, y + 54, 0xFF594738);
+        g.fill(x + 136, y + 21, x + 169, y + 54, EditorTheme.FIELD);
         EtericonAtlas.drawFittedIcon(g, selection().icon(), x + 138, y + 23, 29);
         ui.label(g, Component.literal(width + "×" + height), 172, 25, 58);
         ui.button(g, 172, 39, 58, tr(atlas ? "whole" : "crop"), () -> {

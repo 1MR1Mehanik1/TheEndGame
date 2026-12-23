@@ -79,6 +79,26 @@ public final class BookEntry {
             List<BookPage> pages, List<BookPage> availablePages, List<BookPage> openedPages,
             List<List<UnlockCondition>> stages, List<UnlockCondition> hiddenUntil, List<List<BookPage>> stagePages, StageFill stageFill,
             Map<ResourceLocation, Integer> requiredStages) {
+        this(id, chapter, title, tooltip, shape, x, y, requires, unlocks, startUnlocked, visibility, icon,
+                pages, availablePages, openedPages, stages, hiddenUntil, stagePages, stageFill, requiredStages, EntryAppearance.DEFAULT);
+    }
+
+    private final EntryAppearance appearance;
+
+    public EntryAppearance appearance() { return appearance; }
+
+    public BookEntry withAppearance(EntryAppearance value) {
+        return new BookEntry(id, chapter, title, tooltip, shape, x, y, requires, unlocks, startUnlocked, visibility,
+                icon, pages, availablePages, openedPages, stages, hiddenUntil, stagePages, stageFill, requiredStages, value);
+    }
+
+    public BookEntry(ResourceLocation id, ResourceLocation chapter, Component title, Component tooltip, UnlockShape shape, float x, float y,
+            List<ResourceLocation> requires, List<UnlockCondition> unlocks,
+            boolean startUnlocked, EntryVisibility visibility, BookIcon icon,
+            List<BookPage> pages, List<BookPage> availablePages, List<BookPage> openedPages,
+            List<List<UnlockCondition>> stages, List<UnlockCondition> hiddenUntil, List<List<BookPage>> stagePages, StageFill stageFill,
+            Map<ResourceLocation, Integer> requiredStages, EntryAppearance appearance) {
+        this.appearance = appearance.remap(requires, Map.of());
         var thresholds = new java.util.LinkedHashMap<ResourceLocation, Integer>();
         for (var parent : requires) {
             int stage = requiredStages.getOrDefault(parent, 0);
@@ -125,7 +145,7 @@ public final class BookEntry {
 
     public BookEntry moved(float dx, float dy) {
         return new BookEntry(id, chapter, title, tooltip, shape, x + dx, y + dy, requires, unlocks, startUnlocked,
-                visibility, icon, pages, availablePages, openedPages, stages, hiddenUntil, stagePages, stageFill, requiredStages);
+                visibility, icon, pages, availablePages, openedPages, stages, hiddenUntil, stagePages, stageFill, requiredStages, appearance);
     }
 
     public StageFill stageFill() { return stageFill; }
@@ -137,7 +157,8 @@ public final class BookEntry {
     public boolean startUnlocked() { return this.startUnlocked; }
     public EntryVisibility visibility() { return this.visibility; }
 
-    public boolean isVisible(BookProgress progress) { return EntryAccess.isVisible(this, progress); }
+    public boolean isVisible(BookProgress progress) { return isVisible(progress, null); }
+    public boolean isVisible(BookProgress progress, BookCatalog catalog) { return EntryAccess.isVisible(this, progress, catalog); }
 
     public BookIcon icon() { return this.icon; }
     public List<BookPage> pages() { return this.pages; }
@@ -176,18 +197,20 @@ public final class BookEntry {
         if (!this.tooltip.getString().isEmpty()) { json.add("tooltip", BookJson.componentToJson(this.tooltip, provider)); }
         json.addProperty("chapter", this.chapter.toString());
         if (stageFill != StageFill.BOTTOM_UP) json.addProperty("stage_fill", stageFill.id());
+        if (appearance.size() != 24) json.addProperty("size", appearance.size());
         json.addProperty("shape", this.shape.getSerializedName());
         json.addProperty("x", this.x);
         json.addProperty("y", this.y);
         if (!this.requires.isEmpty()) {
             JsonArray array = new JsonArray();
             for (ResourceLocation required : this.requires) {
-                if (requiredStage(required) == 0) {
+                if (requiredStage(required) == 0 && !appearance.lines().containsKey(required)) {
                     array.add(required.toString());
                 } else {
                     JsonObject dependency = new JsonObject();
                     dependency.addProperty("id", required.toString());
-                    dependency.addProperty("stage", requiredStage(required));
+                    if (requiredStage(required) > 0) dependency.addProperty("stage", requiredStage(required));
+                    appearance.line(required).write(dependency);
                     array.add(dependency);
                 }
             }
@@ -249,11 +272,16 @@ public final class BookEntry {
         UnlockShape shape = json.has("shape") ? UnlockShape.byName(json.get("shape").getAsString()) : UnlockShape.CIRCLE;
         List<ResourceLocation> requires = new ArrayList<>();
         Map<ResourceLocation, Integer> thresholds = new java.util.LinkedHashMap<>();
+        var styles = new java.util.LinkedHashMap<ResourceLocation, EntryAppearance.Line>();
         if (json.has("requires") && json.get("requires").isJsonArray()) {
             for (JsonElement element : json.getAsJsonArray("requires")) {
                 JsonObject dependency = element.isJsonObject() ? element.getAsJsonObject() : null;
                 if (dependency != null && !dependency.has("id")) continue;
                 ResourceLocation required = ResourceLocation.tryParse(dependency == null ? element.getAsString() : dependency.get("id").getAsString());
+                if (required != null && dependency != null) {
+                    var line = EntryAppearance.Line.read(dependency);
+                    if (!line.equals(EntryAppearance.Line.DEFAULT)) styles.put(required, line);
+                }
                 if (required != null && dependency != null && dependency.has("stage")) {
                     thresholds.put(required, dependency.get("stage").getAsInt());
                 }
@@ -279,7 +307,8 @@ public final class BookEntry {
                 readStages(json.get("stages")),
                 readConditions(json.get("hidden_until")),
                 readStagePages(json.get("stages"), pages, provider),
-                json.has("stage_fill") ? StageFill.byName(json.get("stage_fill").getAsString()) : StageFill.BOTTOM_UP, thresholds
+                json.has("stage_fill") ? StageFill.byName(json.get("stage_fill").getAsString()) : StageFill.BOTTOM_UP, thresholds,
+                new EntryAppearance(json.has("size") ? json.get("size").getAsInt() : 24, styles)
         );
     }
 

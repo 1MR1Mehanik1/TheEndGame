@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import the_end_game.Main;
 
 public record EditorEntryActionPayload(String action, String entryId, String parentId) implements CustomPacketPayload {
+    public static final String TEXT = "text";
     public static final String MAP = "map";
     public static final String CONFIGURE = "configure";
     public static final String ADD_PARENT = "add_parent";

@@ -30,6 +30,7 @@ import the_end_game.init.item.etericon.client.editor.EditorMenu;
 import the_end_game.init.item.etericon.client.render.EtericonAtlas;
 import the_end_game.init.item.etericon.client.render.EtericonLayout;
 import the_end_game.init.item.etericon.client.render.EtericonTooltip;
+import the_end_game.init.item.etericon.client.render.EntryTooltip;
 import the_end_game.init.item.etericon.client.render.ItemIconRenderer;
 import the_end_game.init.item.etericon.client.scene.book.BookScene;
 import the_end_game.init.item.etericon.client.scene.book.EntityPreview;
@@ -41,6 +42,7 @@ import the_end_game.init.item.etericon.network.book.ConfirmEntryPayload;
 import the_end_game.init.item.etericon.network.dev.SetDevModePayload;
 import the_end_game.init.item.etericon.network.editor.ConditionCatalogPayload;
 import the_end_game.init.item.etericon.network.editor.EditConditionPayload;
+import the_end_game.init.item.etericon.network.editor.EditPagesPayload;
 import the_end_game.init.item.etericon.network.editor.SetEditorModePayload;
 import the_end_game.init.item.theory.PageTheory;
 import the_end_game.init.item.etericon.client.scene.book.multiblock.MultiblockPreview;
@@ -104,7 +106,7 @@ public final class EtericonScreen extends Screen {
         }
         if (this.chapterId == null) {
             BookChapter first = firstUnlockedChapter();
-            if (first != null) { this.chapterId = first.id(); }
+            if (first != null) { openChapter(first.id()); }
         }
     }
 
@@ -112,7 +114,7 @@ public final class EtericonScreen extends Screen {
         BookCatalog catalog = ClientEtericonData.catalog();
         BookProgress progress = ClientEtericonData.progress();
         for (BookChapter chapter : catalog.sortedChapters()) {
-            if (chapter.isUnlocked(catalog, progress)) { return chapter; }
+            if (editorModeEnabled() || chapter.isUnlocked(catalog, progress)) { return chapter; }
         }
         return null;
     }
@@ -166,12 +168,17 @@ public final class EtericonScreen extends Screen {
 
     public void openChapter(ResourceLocation id) {
         BookChapter chapter = ClientEtericonData.catalog().chapter(id);
-        if (chapter == null || !chapter.isUnlocked(ClientEtericonData.catalog(), ClientEtericonData.progress())) { return; }
+        if (chapter == null || !editorModeEnabled() && !chapter.isUnlocked(ClientEtericonData.catalog(), ClientEtericonData.progress())) { return; }
         this.chapterId = id;
         this.mode = Mode.MAP;
         this.entryId = null;
         this.extraScene.setPage(null);
         this.mapScene.resetView();
+        if (chapter.layout().focus() != null) {
+            var focus = ClientEtericonData.catalog().entry(chapter.layout().focus());
+            if (focus != null && (editorModeEnabled() || focus.isVisible(ClientEtericonData.progress(), ClientEtericonData.catalog())))
+                mapScene.centerOn(focus);
+        }
         this.mapScene.unfocusSearch();
     }
 
@@ -254,8 +261,10 @@ public final class EtericonScreen extends Screen {
         this.sceneX = Math.round((this.width - layoutWidth * this.sceneScale) / 2.0F);
         this.sceneY = Math.round((this.height - sceneHeight * this.sceneScale) / 2.0F + EtericonLayout.SCENE_TOP_OVERHANG * this.sceneScale);
 
-        this.sceneMouseX = (int) Math.floor((mouseX - this.sceneX) / this.sceneScale);
-        this.sceneMouseY = (int) Math.floor((mouseY - this.sceneY) / this.sceneScale);
+        rawSceneX = (mouseX - sceneX) / sceneScale;
+        rawSceneY = (mouseY - sceneY) / sceneScale;
+        this.sceneMouseX = (int) Math.floor(rawSceneX);
+        this.sceneMouseY = (int) Math.floor(rawSceneY);
         this.clickables.clear();
         this.hoveredEntry = null;
         this.hoveredChapter = null;
@@ -286,10 +295,12 @@ public final class EtericonScreen extends Screen {
         if (this.mode == Mode.EXTRA) { this.extraScene.drawPage(graphics); }
         drawHold(graphics);
         int tooltipWidth = usesBookScene() ? EtericonAtlas.BOOK_WIDTH : this.mapScene.mapSceneWidth();
+        if (this.mode == Mode.MAP && editorMenuOpen()) { hoveredEntry = null; hoveredChapter = null; hoveredButtonTooltip = null; }
         if (this.hoveredEntry != null) {
-            EtericonTooltip.draw(graphics, this.font, this.sceneMouseX, this.sceneMouseY, buildEntryTooltip(this.hoveredEntry), tooltipWidth, EtericonAtlas.BOOK_HEIGHT);
+            EntryTooltip.draw(graphics, this.font, this.sceneMouseX, this.sceneMouseY, this.hoveredEntry, tooltipWidth, EtericonAtlas.BOOK_HEIGHT);
         } else if (this.hoveredChapter != null) {
             List<Component> lines = new ArrayList<>();
+            if (!hoveredChapter.layout().group().isBlank()) lines.add(Component.literal(hoveredChapter.layout().group()));
             lines.add(this.hoveredChapter.title().copy().withStyle(ChatFormatting.BOLD));
             if (!this.hoveredChapter.subtitle().getString().isEmpty()) { lines.add(this.hoveredChapter.subtitle()); }
             BookCatalog catalog = ClientEtericonData.catalog();
@@ -324,6 +335,7 @@ public final class EtericonScreen extends Screen {
 
     public void setHoveredEntry(BookEntry entry) { this.hoveredEntry = entry; }
 
+    public BookChapter hoveredChapter() { return hoveredChapter; }
     public void setHoveredChapter(BookChapter chapter) { this.hoveredChapter = chapter; }
 
     public net.minecraft.client.gui.Font font() { return this.font; }
@@ -335,6 +347,10 @@ public final class EtericonScreen extends Screen {
     public EntryState entryState() { return this.entryState; }
 
     public boolean overlayBase() { return this.overlayBase; }
+
+    public int editorMouseX() { return (int) Math.floor(editorMenu.localX(rawSceneX)); }
+    public int editorMouseY() { return (int) Math.floor(editorMenu.localY(rawSceneY)); }
+    private double rawSceneX, rawSceneY;
 
     public int sceneMouseX() { return this.sceneMouseX; }
 
@@ -369,7 +385,9 @@ public final class EtericonScreen extends Screen {
     }
 
     /** Открыт ли диалог/меню редактора: тогда клики по узлам карты нужно глушить. */
+    public the_end_game.init.item.etericon.client.editor.TransformEditor transformEditor() { return editorMenu.transform(); }
     public boolean editorMenuOpen() { return this.editorMenu.isOpen(); }
+    public void pagesReply(EditPagesPayload reply) { editorMenu.pagesReply(reply); }
     public void conditionReply(EditConditionPayload reply) { editorMenu.conditionReply(reply); }
 
     public MapScene mapScene() { return this.mapScene; }
@@ -493,7 +511,7 @@ public final class EtericonScreen extends Screen {
             int boxHeight = height == null ? 64 : height;
             graphics.fill(x, y, x + boxWidth, y + boxHeight, 0x33FFFFFF);
             drawBorder(graphics, x, y, boxWidth, boxHeight, 0x663B2A1A);
-            EntityPreview.draw(graphics, entity.entity(), x + 1, y + 1, boxWidth - 2, boxHeight - 2, this.partialTick, entity.rotate());
+            EntityPreview.draw(graphics, entity.entity(), x + 1, y + 1, boxWidth - 2, boxHeight - 2, this.partialTick, entity.rotate(), entity.scale());
             int result = boxHeight;
             if (!entity.caption().getString().isEmpty()) {
                 drawCenteredIn(graphics, entity.caption(), x, boxWidth, y + boxHeight + 2, 0.6F, 0xFF5A4A3A);
@@ -526,7 +544,7 @@ public final class EtericonScreen extends Screen {
             addClickable(x, y, Math.max(1, textWidth), 9, () -> openExtra(link.target()));
             return 9;
         }
-        return 0;
+        return content instanceof BookContent.Empty && height != null ? height : 0;
     }
 
     private int drawTextBlock(GuiGraphics graphics, Component text, int x, int y, int width, float scale, int color, boolean shadow) {
@@ -659,83 +677,42 @@ public final class EtericonScreen extends Screen {
         ItemIconRenderer.draw(graphics, stack, x, y, size, size);
     }
 
-    private List<Component> buildEntryTooltip(BookEntry entry) {
-        BookProgress progress = ClientEtericonData.progress();
-        EntryState state = progress.stateOf(entry);
-        List<Component> lines = new ArrayList<>();
-        lines.add(entry.title().copy().withStyle(ChatFormatting.BOLD));
-        ChatFormatting stateColor = switch (state) {
-            case LOCKED -> ChatFormatting.GRAY;
-            case AVAILABLE -> ChatFormatting.BLUE;
-            case OPENED -> ChatFormatting.DARK_PURPLE;
-        };
-        lines.add(Component.translatable("gui.the_end_game.etericon.state." + state.getSerializedName()).withStyle(stateColor));
-        if (!entry.tooltip().getString().isEmpty()) { lines.add(entry.tooltip()); }
-        if (!entry.requires().isEmpty()) {
-            lines.add(Component.translatable("gui.the_end_game.etericon.requires").withStyle(ChatFormatting.BOLD));
-            for (ResourceLocation required : entry.requires()) {
-                BookEntry parent = ClientEtericonData.catalog().entry(required);
-                if (parent == null) {
-                    lines.add(Component.literal("\u2022 " + required).withStyle(ChatFormatting.GRAY));
-                    continue;
-                }
-                EntryState parentState = progress.stateOf(parent);
-                ChatFormatting color = EntryAccess.dependencyMet(entry, required, progress) ? ChatFormatting.GREEN : ChatFormatting.RED;
-                int stage = entry.requiredStage(required);
-                Component condition = stage > 0 && stage <= parent.stages().size()
-                        ? Component.translatable("gui.the_end_game.etericon.editor.dep.stage", stage)
-                        : Component.translatable("gui.the_end_game.etericon.state." + parentState.getSerializedName());
-                lines.add(Component.literal("\u2022 ").append(parent.title()).append(" \u2014 ").append(condition).withStyle(color));
-            }
-        }
-        boolean zero = EntryAccess.needsHold(entry, progress);
-        if (zero) {
-            lines.add(Component.translatable("gui.the_end_game.etericon.stage.zero").withStyle(ChatFormatting.BOLD));
-            for (UnlockCondition condition : entry.unlocks()) { lines.add(unlockLine(condition, progress)); }
-        } else if (state == EntryState.AVAILABLE && entry.hasStages()) {
-            int index = EntryAccess.stageIndex(entry, progress);
-            lines.add(Component.translatable("gui.the_end_game.etericon.stage", index + 1, entry.stages().size()).withStyle(ChatFormatting.BOLD));
-            for (UnlockCondition condition : EntryAccess.currentStage(entry, progress)) { lines.add(unlockLine(condition, progress)); }
-        }
-        if (state == EntryState.AVAILABLE && zero) {
-            lines.add(Component.translatable("gui.the_end_game.etericon.stage.hold").withStyle(ChatFormatting.GOLD));
-        } else if (state == EntryState.AVAILABLE) {
-            lines.add(Component.translatable("gui.the_end_game.etericon.click_read").withStyle(ChatFormatting.GREEN));
-        } else if (state == EntryState.OPENED) {
-            lines.add(Component.translatable("gui.the_end_game.etericon.click_open").withStyle(ChatFormatting.GRAY));
-        }
-        return lines;
-    }
-
     public Component unlockLine(UnlockCondition condition, BookProgress progress) {
         boolean satisfied = condition.isSatisfied(progress);
         Component prefix = Component.literal(satisfied ? "\u2713 " : "\u2717 ").withStyle(satisfied ? ChatFormatting.GREEN : ChatFormatting.RED);
         if (condition instanceof UnlockCondition.Research research) {
             boolean affordable = progress.researchPoints() >= research.points();
             prefix = Component.literal("\u25C6 ").withStyle(affordable ? ChatFormatting.GOLD : ChatFormatting.GRAY);
-            Component line = Component.translatable("gui.the_end_game.etericon.unlock.research", research.points()).append(" (" + progress.researchPoints() + "/" + research.points() + ")");
-            return Component.empty().append(prefix).append(line.copy().withStyle(affordable ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+            return Component.empty().append(prefix).append(unlockText(condition, progress).copy().withStyle(affordable ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+        }
+        return Component.empty().append(prefix).append(unlockText(condition, progress));
+    }
+
+    public static Component unlockText(UnlockCondition condition, BookProgress progress) {
+        if (condition instanceof UnlockCondition.Research research) {
+            return Component.translatable("gui.the_end_game.etericon.unlock.research", research.points())
+                    .append(" (" + progress.researchPoints() + "/" + research.points() + ")");
         }
         if (condition instanceof UnlockCondition.Item item) {
             Component name = BuiltInRegistries.ITEM.getOptional(item.item()).map(i -> i.getDefaultInstance().getHoverName()).orElse(Component.literal(item.item().toString()));
-            return Component.empty().append(prefix).append(Component.translatable("gui.the_end_game.etericon.unlock.item", name, progress.itemCount(item.item()), item.count()));
+            return Component.translatable("gui.the_end_game.etericon.unlock.item", name, progress.itemCount(item.item()), item.count());
         }
         if (condition instanceof UnlockCondition.Advancement goal) {
             Component name = advancementName(goal.advancement());
-            return Component.empty().append(prefix).append(Component.translatable("gui.the_end_game.etericon.unlock.advancement", name));
+            return Component.translatable("gui.the_end_game.etericon.unlock.advancement", name);
         }
         if (condition instanceof UnlockCondition.Theory theory) {
-            return Component.empty().append(prefix).append(Component.translatable("gui.the_end_game.etericon.unlock.theory", Component.translatableWithFallback(PageTheory.nameKey(theory.theory()), theory.theory().toString())));
+            return Component.translatable("gui.the_end_game.etericon.unlock.theory", Component.translatableWithFallback(PageTheory.nameKey(theory.theory()), theory.theory().toString()));
         }
         if (condition instanceof UnlockCondition.Craft craft) {
-            return Component.empty().append(prefix).append(Component.translatable("gui.the_end_game.etericon.unlock.craft", targetName(craft.item())));
+            return Component.translatable("gui.the_end_game.etericon.unlock.craft", targetName(craft.item()));
         }
         if (condition instanceof UnlockCondition.Study study) {
-            return Component.empty().append(prefix).append(Component.translatable("gui.the_end_game.etericon.unlock.study", targetName(study.target())));
+            return Component.translatable("gui.the_end_game.etericon.unlock.study", targetName(study.target()));
         }
         if (condition instanceof UnlockCondition.Kill kill) {
             int current = progress.kills().getOrDefault(kill.entity(), 0);
-            return Component.empty().append(prefix).append(Component.translatable("gui.the_end_game.etericon.unlock.kill", targetName(kill.entity()), current, kill.count()));
+            return Component.translatable("gui.the_end_game.etericon.unlock.kill", targetName(kill.entity()), current, kill.count());
         }
         return Component.empty();
     }
@@ -752,7 +729,7 @@ public final class EtericonScreen extends Screen {
                 : holder.value().display().map(display -> display.getTitle()).orElse(Component.literal(id.toString()));
     }
 
-    public Component targetName(ResourceLocation id) {
+    public static Component targetName(ResourceLocation id) {
         for (var label : ConditionCatalogPayload.clientEntries()) {
             if (label.id().equals(id)) return label.name();
         }
@@ -787,7 +764,7 @@ public final class EtericonScreen extends Screen {
         }
         long elapsed = net.minecraft.Util.getMillis() - this.holdStart;
         int x = (int) this.mapScene.mapX(this.hoveredEntry.x()) - 12;
-        int y = (int) this.mapScene.mapY(this.hoveredEntry.y()) + this.mapScene.nodeBoxSize() / 2 + 2;
+        int y = (int) this.mapScene.mapY(this.hoveredEntry.y()) + this.mapScene.nodeBoxSize(hoveredEntry) / 2 + 2;
         graphics.fill(x, y, x + 24, y + 3, 80, 0xFF34243E);
         graphics.fill(x, y, x + (int) Math.min(24, elapsed * 24 / ConfirmEntryPayload.HOLD_MS), y + 3, 81, 0xFF84E7F5);
         if (elapsed >= ConfirmEntryPayload.HOLD_MS) {
@@ -924,6 +901,13 @@ public final class EtericonScreen extends Screen {
         }
     }
 
+    public void editorScissor(GuiGraphics graphics, int x, int y, int width, int height) {
+        graphics.enableScissor((int) Math.floor(sceneX + editorMenu.scaledX(x) * sceneScale),
+                (int) Math.floor(sceneY + editorMenu.scaledY(y) * sceneScale),
+                (int) Math.ceil(sceneX + editorMenu.scaledX(x + width) * sceneScale),
+                (int) Math.ceil(sceneY + editorMenu.scaledY(y + height) * sceneScale));
+    }
+
     public void enableScissor(GuiGraphics graphics, int x, int y, int width, int height) {
         int x1 = (int) Math.floor(this.sceneX + x * this.sceneScale);
         int y1 = (int) Math.floor(this.sceneY + y * this.sceneScale);
@@ -937,11 +921,16 @@ public final class EtericonScreen extends Screen {
     public boolean isInside(int mouseX, int mouseY, int x, int y, int width, int height) { return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height; }
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        rawSceneX = (mouseX - sceneX) / sceneScale;
+        rawSceneY = (mouseY - sceneY) / sceneScale;
         if (this.mode == Mode.MAP && this.editorMenu.mouseClicked(button)) { return true; }
+        if (button == 2 && mode == Mode.MAP && editorModeEnabled() && !editorMenuOpen()
+                && mapScene.selection().press(sceneMouseX, sceneMouseY, true)) return true;
         if (button != 0) { return super.mouseClicked(mouseX, mouseY, button); }
         int mx = (int) Math.floor((mouseX - this.sceneX) / this.sceneScale);
         int my = (int) Math.floor((mouseY - this.sceneY) / this.sceneScale);
         if (mode == Mode.MAP && editorModeEnabled() && !editorMenuOpen() && mapScene.selection().press(mx, my)) return true;
+        if (mode == Mode.MAP && editorMenu.modal()) { mx = editorMouseX(); my = editorMouseY(); }
         registerDevClick();
         for (int index = this.clickables.size() - 1; index >= 0; index--) {
             Clickable clickable = this.clickables.get(index);
@@ -960,7 +949,7 @@ public final class EtericonScreen extends Screen {
     }
 
     @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0) {
+        if (button == 0 || button == 2) {
             this.holding = null;
             multiblockPreviews.release();
             if (mapScene.selection().dragging()) {
@@ -974,7 +963,7 @@ public final class EtericonScreen extends Screen {
     }
 
     @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (button == 0 && mode == Mode.MAP && editorModeEnabled() && mapScene.selection().drag(
+        if ((button == 0 || button == 2) && mode == Mode.MAP && editorModeEnabled() && mapScene.selection().drag(
                 (int) Math.floor((mouseX - sceneX) / sceneScale), (int) Math.floor((mouseY - sceneY) / sceneScale))) return true;
         if (button == 0 && multiblockPreviews.drag(dragX / sceneScale, dragY / sceneScale)) return true;
         if (button == 0 && editorMenu.textureDrag((mouseX - sceneX) / sceneScale, (mouseY - sceneY) / sceneScale, false)) return true;
@@ -991,7 +980,7 @@ public final class EtericonScreen extends Screen {
         int mx = (int) Math.floor((mouseX - this.sceneX) / this.sceneScale);
         int my = (int) Math.floor((mouseY - this.sceneY) / this.sceneScale);
         if (this.mode == Mode.MAP && isInside(mx, my, this.mapScene.mapViewX(), this.mapScene.mapViewY(), this.mapScene.mapViewWidth(), this.mapScene.mapViewHeight()) && scrollY != 0.0) {
-            this.mapScene.scrollZoom(mx, my, scrollY, this.sceneScale);
+            this.mapScene.scrollZoom((mouseX - sceneX) / sceneScale, (mouseY - sceneY) / sceneScale, scrollY);
             return true;
         }
         if (this.mode == Mode.BOOK && scrollY != 0.0 && this.entryId != null) {

@@ -8,6 +8,7 @@ import the_end_game.init.item.etericon.book.BookCatalog;
 import the_end_game.init.item.etericon.book.BookChapter;
 import the_end_game.init.item.etericon.book.ChapterLayout.Decoration;
 import the_end_game.init.item.etericon.book.BookEntry;
+import the_end_game.init.item.etericon.book.EntryVisibility;
 import the_end_game.init.item.etericon.book.BookIcon;
 import the_end_game.init.item.etericon.client.render.ItemIconRenderer;
 import the_end_game.init.item.etericon.book.BookProgress;
@@ -41,6 +42,8 @@ public final class MapScene {
     private final EntryNodeLayer entryNodeLayer;
     private double panX;
     private double panY;
+    private static final double MIN_ZOOM = 0.6;
+    private static final double EDITOR_MIN_ZOOM = 0.25;
     private double zoom = 1.0;
     private boolean dragging;
     private double dragX;
@@ -97,10 +100,16 @@ public final class MapScene {
         this.bookmarkPageInitialized = false;
     }
 
+    public void centerOn(BookEntry entry) {
+        if (entry == null || !entry.chapter().equals(screen.chapterId())) return;
+        panX = -entry.x() * zoom;
+        panY = -entry.y() * zoom;
+    }
+
     public void setView(double panX, double panY, double zoom, int bookmarkPage) {
         this.panX = panX;
         this.panY = panY;
-        this.zoom = Math.max(0.6, Math.min(2.5, zoom));
+        this.zoom = limitZoom(zoom);
         this.bookmarkPage = bookmarkPage;
     }
 
@@ -116,25 +125,31 @@ public final class MapScene {
 
     public void drag(double mouseX, double mouseY, float sceneScale) {
         if (!this.dragging) { return; }
-        this.panX += (mouseX - this.dragX) / sceneScale / this.zoom;
-        this.panY += (mouseY - this.dragY) / sceneScale / this.zoom;
-        this.panX = Math.max(-200.0, Math.min(200.0, this.panX));
-        this.panY = Math.max(-160.0, Math.min(160.0, this.panY));
+        panX = moveAxis(panX, (mouseX - dragX) / sceneScale, 200);
+        panY = moveAxis(panY, (mouseY - dragY) / sceneScale, 160);
         this.dragX = mouseX;
         this.dragY = mouseY;
     }
 
-    public void scrollZoom(int mouseX, int mouseY, double scrollY, float sceneScale) {
-        if (scrollY == 0.0) { return; }
-        double oldZoom = this.zoom;
-        double newZoom = Math.max(0.6, Math.min(2.5, this.zoom * (scrollY > 0.0 ? 1.15 : 1.0 / 1.15)));
-        if (newZoom != oldZoom) {
-            double worldX = 136.0 + (mouseX - this.mapPaperX - 136.0 - this.panX) / oldZoom;
-            double worldY = 90.0 + (mouseY - MAP_PAPER_Y - 90.0 - this.panY) / oldZoom;
-            this.panX = mouseX - this.mapPaperX - 136.0 - (worldX - 136.0) * newZoom;
-            this.panY = mouseY - MAP_PAPER_Y - 90.0 - (worldY - 90.0) * newZoom;
-            this.zoom = newZoom;
-        }
+    private static double moveAxis(double offset, double delta, double limit) {
+        return Math.clamp(offset + delta, Math.min(-limit, offset), Math.max(limit, offset));
+    }
+
+    private double limitZoom(double value) {
+        return Math.clamp(value, screen.editorModeEnabled() ? EDITOR_MIN_ZOOM : MIN_ZOOM, 2.5);
+    }
+
+    public void scrollZoom(double mouseX, double mouseY, double scrollY) {
+        if (scrollY == 0.0) return;
+        zoomAt(mouseX, mouseY, limitZoom(zoom * (scrollY > 0 ? 1.15 : 1 / 1.15)));
+    }
+
+    private void zoomAt(double mouseX, double mouseY, double next) {
+        if (next == zoom) return;
+        double ratio = next / zoom;
+        panX += (mouseX - mapPaperX - 136 - panX) * (1 - ratio);
+        panY += (mouseY - MAP_PAPER_Y - 90 - panY) * (1 - ratio);
+        zoom = next;
     }
 
     public void ensureLayout() {
@@ -163,7 +178,7 @@ public final class MapScene {
     public void draw(GuiGraphics graphics) {
         BookCatalog catalog = ClientEtericonData.catalog();
         BookChapter chapter = this.screen.chapterId() == null ? null : catalog.chapter(this.screen.chapterId());
-        if (chapter == null || !chapter.isUnlocked(catalog, ClientEtericonData.progress())) {
+        if (chapter == null || !screen.editorModeEnabled() && !chapter.isUnlocked(catalog, ClientEtericonData.progress())) {
             chapter = this.screen.firstUnlockedChapter();
             this.screen.setChapterId(chapter == null ? null : chapter.id());
         }
@@ -189,59 +204,92 @@ public final class MapScene {
         BookCatalog catalog = ClientEtericonData.catalog();
         BookProgress progress = ClientEtericonData.progress();
         boolean editorMode = this.screen.editorModeEnabled();
+        if (!editorMode && zoom < MIN_ZOOM) zoomAt(mapPaperX + 136, MAP_PAPER_Y + 90, MIN_ZOOM);
         boolean searchActive = this.searchOpen && !this.searchQuery.isBlank();
         List<BookEntry> entries = new ArrayList<>();
         for (BookEntry candidate : catalog.entriesFor(chapter.id())) {
-            if (editorMode || candidate.isVisible(progress)) { entries.add(candidate); }
+            if (editorMode || candidate.isVisible(progress, catalog)) { entries.add(candidate); }
         }
         EtericonAtlas.drawMap(graphics, this.mapPaperX, MAP_PAPER_Y);
         if (entries.isEmpty() && chapter.layout().objects().isEmpty() && !editorMode && !searchActive) {
             this.screen.drawCentered(graphics, Component.translatable("gui.the_end_game.etericon.empty_map"), this.mapPaperX + 126, MAP_PAPER_Y + 82, 0.7F, 0xFF7A5A3A);
         }
         this.screen.enableScissor(graphics, this.mapViewX, MAP_VIEW_Y, MAP_VIEW_WIDTH, MAP_VIEW_HEIGHT);
+        selection.sync(chapter.id(), editorMode);
+        graphics.pose().pushPose();
+        graphics.pose().translate(panX - Math.round(panX), panY - Math.round(panY), 0);
         var layout = chapter.layout();
         if (layout.background() != null) {
-            EtericonAtlas.drawIcon(graphics, layout.background(), mapViewX, MAP_VIEW_Y, MAP_VIEW_WIDTH, MAP_VIEW_HEIGHT);
+            EtericonAtlas.drawIcon(graphics, layout.background(),
+                    (int) mapX(MAP_VIEW_OFFSET_X - 136), (int) mapY(MAP_VIEW_Y - MAP_PAPER_Y - 90),
+                    (int) Math.round(MAP_VIEW_WIDTH * zoom), (int) Math.round(MAP_VIEW_HEIGHT * zoom));
         }
-        for (var object : layout.objects()) {
+        for (var original : layout.objects()) {
+            var object = screen.transformEditor().preview(original);
             int size = Math.max(1, (int) Math.round(object.size() * zoom));
-            int left = (int) mapX(object.x()) - size / 2;
-            int top = (int) mapY(object.y()) - size / 2;
+            int left = (int) selection.x(object) - size / 2;
+            int top = (int) selection.y(object) - size / 2;
             if (left + size < mapViewX || top + size < MAP_VIEW_Y || left > mapViewX + MAP_VIEW_WIDTH || top > MAP_VIEW_Y + MAP_VIEW_HEIGHT) continue;
-            if (object.icon() instanceof BookIcon.ItemIcon item) {
+            if (editorMode && selection.highlighted(object)) screen.drawBorder(graphics, left - 2, top - 2, size + 4, size + 4, 0xFF178CA3);
+            var linked = object.link() == null ? null : catalog.entry(object.link());
+            if (object.link() != null && !editorMode && (linked == null || !linked.isVisible(progress, catalog))) continue;
+            var icon = linked == null ? object.icon() : linked.icon();
+            graphics.pose().pushPose();
+            if (object.rotation() != 0) {
+                graphics.pose().rotateAround(com.mojang.math.Axis.ZP.rotationDegrees(object.rotation()),
+                        left + size / 2F, top + size / 2F, 0);
+            }
+            if (icon instanceof BookIcon.ItemIcon item) {
                 graphics.pose().pushPose();
                 graphics.pose().translate(0, 0, 0.6F);
                 graphics.pose().scale(1, 1, 0.5F / size);
                 ItemIconRenderer.drawModel(graphics, item.stack(), left + size / 2F, top + size / 2F, size, size, 0);
                 graphics.pose().popPose();
             } else {
-                EtericonAtlas.drawFittedIcon(graphics, object.icon(), left, top, size);
+                EtericonAtlas.drawFittedIcon(graphics, icon, left, top, size);
+            }
+            graphics.pose().popPose();
+            if (linked != null) {
+                screen.drawScaledText(graphics, Component.literal("↗"), left + size - 5, top + size - 5, 0.6F, 0xFFFFDD76, true);
+                if (!screen.editorMenuOpen() && !isOverlayHovered() && inMapView(screen.sceneMouseX(), screen.sceneMouseY())
+                        && screen.isInside(screen.sceneMouseX(), screen.sceneMouseY(), left, top, size, size)) {
+                    screen.setHoveredEntry(linked);
+                    screen.addClickable(left, top, size, size, () -> {
+                        screen.openChapter(linked.chapter());
+                        centerOn(linked);
+                    });
+                }
             }
         }
-        selection.sync(chapter.id(), editorMode);
         MapRenderLayers.drawContent(this, graphics, chapter, entries, progress, searchActive, editorMode);
+        graphics.pose().popPose();
         if (editorMode) selection.draw(graphics, screen);
         this.screen.disableScissor(graphics);
     }
 
-    public void drawConnections(GuiGraphics graphics, BookChapter chapter, List<BookEntry> entries, BookProgress progress, boolean searchActive, boolean editorMode) {
+    public void drawConnections(GuiGraphics graphics, BookChapter chapter, BookProgress progress, boolean searchActive, boolean editorMode) {
         BookCatalog catalog = ClientEtericonData.catalog();
         BookEntry hovered = editorMode && !this.screen.editorMenuOpen() && !isOverlayHovered()
                 ? entryAt(this.screen.sceneMouseX(), this.screen.sceneMouseY()) : null;
-        int box = nodeBoxSize();
-        for (BookEntry entry : entries) {
+        for (BookEntry entry : catalog.entriesFor(chapter.id())) {
+            int box = nodeBoxSize(entry);
+            boolean hint = !editorMode && !entry.isVisible(progress, catalog);
+            if (hint && (searchActive || entry.visibility() != EntryVisibility.HIDDEN_WITH_LINE)) continue;
             for (ResourceLocation required : entry.requires()) {
                 BookEntry parent = catalog.entry(required);
                 if (parent == null || !parent.chapter().equals(chapter.id())) { continue; }
-                if (!editorMode && !parent.isVisible(progress)) { continue; }
+                if (!editorMode && !parent.isVisible(progress, catalog)) { continue; }
                 if (searchActive && (!this.matchesSearch(parent) || !this.matchesSearch(entry))) { continue; }
-                double x1 = (int) selection.x(parent) + (box % 2) * 0.5;
-                double y1 = (int) selection.y(parent) + (box % 2) * 0.5;
+                var line = entry.appearance().line(required);
+                if (line.hidden()) continue;
+                int parentBox = nodeBoxSize(parent);
+                double x1 = (int) selection.x(parent) + (parentBox % 2) * 0.5;
+                double y1 = (int) selection.y(parent) + (parentBox % 2) * 0.5;
                 double x2 = (int) selection.x(entry) + (box % 2) * 0.5;
                 double y2 = (int) selection.y(entry) + (box % 2) * 0.5;
                 long seed = ((long) parent.id().hashCode() << 32) | Integer.toUnsignedLong(entry.id().hashCode());
-                CurveRenderer.draw(graphics, x1, y1, x2, y2, box, this.zoom, seed,
-                        progress.stateOf(parent), progress.stateOf(entry), parent == hovered || entry == hovered);
+                CurveRenderer.draw(graphics, x1, y1, x2, y2, Math.min(box, parentBox), this.zoom, seed, line.curve(),
+                        progress.stateOf(parent), progress.stateOf(entry), parent == hovered || entry == hovered, hint);
             }
         }
     }
@@ -609,7 +657,7 @@ public final class MapScene {
         for (BookChapter chapter : catalog.sortedChapters()) {
             if (!chapter.isUnlocked(catalog, progress)) { continue; }
             for (BookEntry entry : catalog.entriesFor(chapter.id())) {
-                if (entry.isVisible(progress) && this.matchesSearch(entry)) { results.add(entry); }
+                if (entry.isVisible(progress, catalog) && this.matchesSearch(entry)) { results.add(entry); }
             }
         }
         return results;
@@ -635,7 +683,7 @@ public final class MapScene {
             if (baseHitWidth <= 0) { continue; }
             boolean baseHovered = !this.screen.overlayBase() && this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), baseHitX, placement.y, baseHitWidth, placement.height);
             boolean active = placement.chapter.id().equals(this.screen.chapterId());
-            boolean unlocked = placement.chapter.isUnlocked(catalog, progress);
+            boolean unlocked = screen.editorModeEnabled() || placement.chapter.isUnlocked(catalog, progress);
             int offset = baseHovered ? BookmarkLayout.DEFAULT.hoverOffset() : 0;
             if (active) { offset = Math.max(offset, BookmarkLayout.DEFAULT.hoverOffset() + 4); }
             int drawX = placement.x + (placement.right ? offset : -offset);
@@ -759,8 +807,8 @@ public final class MapScene {
         graphics.pose().popPose();
     }
 
-    public double mapX(float x) { return this.mapPaperX + 136.0 + x/*(x - 136.0) */* this.zoom + this.panX; }
-    public double mapY(float y) { return MAP_PAPER_Y + 90.0 + y/*(y - 90.0) */* this.zoom + this.panY; }
+    public double mapX(float x) { return mapPaperX + 136 + Math.round(x * zoom) + Math.round(panX); }
+    public double mapY(float y) { return MAP_PAPER_Y + 90 + Math.round(y * zoom) + Math.round(panY); }
 
     /** Экранная координата сцены → координата карты (для редактора). */
     public double mapCoordX(int sceneX) { return (sceneX - this.mapPaperX - 136.0 - this.panX) / this.zoom; }
@@ -768,27 +816,48 @@ public final class MapScene {
     public double mapCoordY(int sceneY) { return (sceneY - MAP_PAPER_Y - 90.0 - this.panY) / this.zoom; }
 
     /** Размер квадрата узла с учётом отдаления: иконка не должна «расти» при зуме. */
-    public int nodeBoxSize() { return Math.max(10, (int) Math.round(24.0 * this.zoom)); }
+    public int nodeBoxSize(BookEntry entry) { return Math.max(4, (int) Math.round(screen.transformEditor().size(entry) * zoom)); }
+
+    public int nodeBoxSize() { return Math.max(6, (int) Math.round(24.0 * this.zoom)); }
 
     /** Сетка редактора: шаг 16, крупные линии каждые 64 координаты карты. */
+    private int grid = 16;
+
+    public int grid() { return grid; }
+
+    public void cycleGrid() {
+        grid = switch (grid) {
+            case 16 -> 8;
+            case 8 -> 4;
+            case 4 -> 0;
+            default -> 16;
+        };
+    }
+
+    public float snap(double value) {
+        return grid == 0 || net.minecraft.client.gui.screens.Screen.hasShiftDown()
+                ? (float) value : Math.round(value / grid) * grid;
+    }
+
     public void drawEditorGrid(GuiGraphics graphics) {
+        if (grid == 0) return;
         int left = this.mapViewX;
         int right = this.mapViewX + MAP_VIEW_WIDTH;
         int top = MAP_VIEW_Y;
         int bottom = MAP_VIEW_Y + MAP_VIEW_HEIGHT;
-        int startX = (int) Math.floor(mapCoordX(left) / 16.0) * 16;
-        int endX = (int) Math.ceil(mapCoordX(right) / 16.0) * 16;
-        int startY = (int) Math.floor(mapCoordY(top) / 16.0) * 16;
-        int endY = (int) Math.ceil(mapCoordY(bottom) / 16.0) * 16;
-        for (int value = startX; value <= endX; value += 16) {
+        int startX = (int) Math.floor(mapCoordX(left) / grid) * grid;
+        int endX = (int) Math.ceil(mapCoordX(right) / grid) * grid;
+        int startY = (int) Math.floor(mapCoordY(top) / grid) * grid;
+        int endY = (int) Math.ceil(mapCoordY(bottom) / grid) * grid;
+        for (int value = startX; value <= endX; value += grid) {
             int x = (int) Math.round(mapX(value));
             boolean major = value % 64 == 0;
-            graphics.fill(x, top, x + 1, bottom, major ? 0x337B5733 : 0x1A7B5733);
+            graphics.fill(x, top - 1, x + 1, bottom + 1, major ? 0x337B5733 : 0x1A7B5733);
         }
-        for (int value = startY; value <= endY; value += 16) {
+        for (int value = startY; value <= endY; value += grid) {
             int y = (int) Math.round(mapY(value));
             boolean major = value % 64 == 0;
-            graphics.fill(left, y, right, y + 1, major ? 0x337B5733 : 0x1A7B5733);
+            graphics.fill(left - 1, y, right + 1, y + 1, major ? 0x337B5733 : 0x1A7B5733);
         }
     }
 
@@ -803,9 +872,14 @@ public final class MapScene {
         if (chapter == null) return null;
         for (var object : chapter.layout().objects().reversed()) {
             int size = Math.max(1, (int) Math.round(object.size() * zoom));
-            int left = (int) mapX(object.x()) - size / 2;
-            int top = (int) mapY(object.y()) - size / 2;
-            if (screen.isInside(x, y, left, top, size, size)) return object;
+            int left = (int) selection.x(object) - size / 2;
+            int top = (int) selection.y(object) - size / 2;
+            double dx = x - left - size * 0.5;
+            double dy = y - top - size * 0.5;
+            double angle = Math.toRadians(object.rotation());
+            double localX = dx * Math.cos(angle) + dy * Math.sin(angle);
+            double localY = dy * Math.cos(angle) - dx * Math.sin(angle);
+            if (Math.max(Math.abs(localX), Math.abs(localY)) <= size * 0.5) return object;
         }
         return null;
     }
@@ -815,12 +889,12 @@ public final class MapScene {
         BookCatalog catalog = ClientEtericonData.catalog();
         BookProgress progress = ClientEtericonData.progress();
         boolean editorMode = this.screen.editorModeEnabled();
-        int box = nodeBoxSize();
         BookEntry found = null;
         for (BookEntry entry : catalog.entriesFor(this.screen.chapterId())) {
-            if (!editorMode && !entry.isVisible(progress)) { continue; }
-            int centerX = (int) mapX(entry.x());
-            int centerY = (int) mapY(entry.y());
+            if (!editorMode && !entry.isVisible(progress, catalog)) { continue; }
+            int box = nodeBoxSize(entry);
+            int centerX = (int) selection.x(entry);
+            int centerY = (int) selection.y(entry);
             if (this.screen.isInside(sceneX, sceneY, centerX - box / 2, centerY - box / 2, box, box)) { found = entry; }
         }
         return found;

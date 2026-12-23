@@ -9,16 +9,38 @@ import the_end_game.init.item.etericon.book.EntryState;
 import the_end_game.init.item.etericon.book.EntryVisibility;
 import the_end_game.init.item.etericon.book.UnlockCondition;
 
+import java.util.ArrayDeque;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public final class EntryAccess {
-    public static boolean isVisible(BookEntry entry, BookProgress progress) {
+    public static boolean isVisible(BookEntry entry, BookProgress progress, BookCatalog catalog) {
+        if (entry.visibility() != EntryVisibility.UNTIL_PARENTS_VISIBLE) return visibleDirectly(entry, progress);
+        var pending = new ArrayDeque<BookEntry>();
+        var seen = new HashSet<ResourceLocation>();
+        pending.add(entry);
+        while (!pending.isEmpty()) {
+            BookEntry current = pending.remove();
+            if (!seen.add(current.id())) continue;
+            if (current.visibility() == EntryVisibility.UNTIL_PARENTS_VISIBLE) {
+                for (var id : current.requires()) {
+                    BookEntry parent = catalog == null ? null : catalog.entry(id);
+                    if (parent == null) return false;
+                    pending.add(parent);
+                }
+            } else if (!visibleDirectly(current, progress)) return false;
+        }
+        return true;
+    }
+
+    private static boolean visibleDirectly(BookEntry entry, BookProgress progress) {
         return switch (entry.visibility()) {
             case ALWAYS -> true;
             case UNTIL_OPENED -> progress.stateOf(entry) == EntryState.OPENED;
-            case UNTIL_REQUIREMENTS -> requirementsMet(entry, progress);
+            case UNTIL_PARENTS_VISIBLE -> throw new IllegalStateException();
+            case UNTIL_REQUIREMENTS, HIDDEN_WITH_LINE -> requirementsMet(entry, progress);
             case HIDDEN_UNTIL -> progress.started(entry) || ready(entry.hiddenUntil(), progress);
         };
     }
@@ -53,7 +75,7 @@ public final class EntryAccess {
 
     static List<UnlockCondition> activeRequirements(BookCatalog catalog, BookProgress progress, BookEntry entry) {
         if (progress.stateOf(entry) == EntryState.OPENED || progress.isForgotten(entry.id())) return List.of();
-        if (catalog.chapter(entry.chapter()) == null || !entry.isVisible(progress)) return List.of();
+        if (catalog.chapter(entry.chapter()) == null || !entry.isVisible(progress, catalog)) return List.of();
         if (progress.started(entry)) return currentStage(entry, progress);
         return requirementsMet(entry, progress) ? entry.unlocks() : List.of();
     }
@@ -67,7 +89,7 @@ public final class EntryAccess {
             BookChapter chapter = catalog.chapter(entry.chapter());
             if (chapter == null) { continue; }
             if (entry.visibility() == EntryVisibility.HIDDEN_UNTIL && entry.hiddenUntil().contains(theory)) { return true; }
-            if (!entry.isVisible(progress)) { continue; }
+            if (!entry.isVisible(progress, catalog)) { continue; }
             if (entry.unlocks().contains(theory)) { return true; }
             if (!progress.started(entry)) { continue; }
             int reached = progress.stateOf(entry) == EntryState.OPENED

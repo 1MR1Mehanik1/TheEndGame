@@ -88,7 +88,8 @@ public final class MultiblockPreview {
         float scale = (float) Math.min((width - 2 * inset) / diagonal, (frameHeight - 2 * inset) / Math.hypot(diagonal, box.getYsize() + .3));
         var center = box.getCenter();
         g.flush();
-        screen.enableScissor(g, x + 1, y + 1, width - 2, frameHeight - 2);
+        if (screen.editorMenuOpen()) screen.editorScissor(g, x + 1, y + 1, width - 2, frameHeight - 2);
+        else screen.enableScissor(g, x + 1, y + 1, width - 2, frameHeight - 2);
         var pose = g.pose();
         pose.pushPose();
         pose.translate(x + width * .5, y + frameHeight * .5, 65);

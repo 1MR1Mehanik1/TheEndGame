@@ -6,14 +6,16 @@
     "translate": "etericon.teg.primary.witch_trade.tooltip"
   },
   "chapter": "the_end_game:primary_research",
-  "x": 96,
-  "y": -96,
+  "shape": "square",
+  "x": 76.0,
+  "y": -96.0,
   "requires": [
     "the_end_game:primary_research/primitive_ornament"
   ],
-  "shape": "square",
+  "visibility": "hidden_with_line",
   "icon": {
     "item": "minecraft:emerald",
+    "count": 1,
     "width": 16,
     "height": 16
   },
@@ -25,19 +27,23 @@
           "text": {
             "translate": "etericon.teg.primary.witch_trade.left"
           },
-          "scale": 0.78,
           "center": true,
+          "scale": 0.78,
+          "color": "#FF2A1A0E",
           "gap": 4
         },
         {
           "type": "image",
           "image": {
             "item": "minecraft:ominous_bottle",
+            "count": 1,
             "width": 24,
             "height": 24
           },
+          "caption": "",
           "x": 46,
-          "y": 22
+          "y": 22,
+          "gap": 2
         },
         {
           "type": "text",
@@ -45,9 +51,10 @@
             "translate": "etericon.teg.primary.witch_trade.left_text"
           },
           "scale": 0.62,
-          "center": false,
-          "gap": 4,
-          "y": 54
+          "color": "#FF3B2A1A",
+          "shadow": false,
+          "y": 54,
+          "gap": 4
         }
       ],
       "right": [
@@ -56,19 +63,23 @@
           "text": {
             "translate": "etericon.teg.primary.witch_trade.right"
           },
-          "scale": 0.78,
           "center": true,
+          "scale": 0.78,
+          "color": "#FF2A1A0E",
           "gap": 4
         },
         {
           "type": "image",
           "image": {
             "item": "the_end_game:primal_witch_amulet",
+            "count": 1,
             "width": 24,
             "height": 24
           },
+          "caption": "",
           "x": 46,
-          "y": 22
+          "y": 22,
+          "gap": 2
         },
         {
           "type": "text",
@@ -76,9 +87,10 @@
             "translate": "etericon.teg.primary.witch_trade.right_text"
           },
           "scale": 0.62,
-          "center": false,
-          "gap": 4,
-          "y": 54
+          "color": "#FF3B2A1A",
+          "shadow": false,
+          "y": 54,
+          "gap": 4
         }
       ]
     }

@@ -4,7 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
-import net.minecraft.core.HolderLookup;
+import the_end_game.init.item.etericon.network.editor.MapEditPayload;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -47,6 +47,11 @@ public final class EtericonEditor {
     }
 
     public static Result create(ServerPlayer player, String rawId, String title, String chapterId, float x, float y, String shapeName) {
+        return create(player, rawId, title, chapterId, x, y, shapeName, null);
+    }
+
+    private static Result create(ServerPlayer player, String rawId, String title, String chapterId, float x, float y,
+                                 String shapeName, String task) {
         ResourceLocation id = parseId(rawId);
         if (id == null) { return Result.error("gui.the_end_game.etericon.editor.error.id"); }
         ResourceLocation chapter = chapterId == null || chapterId.isBlank() ? null : ResourceLocation.tryParse(chapterId);
@@ -62,10 +67,13 @@ public final class EtericonEditor {
                 .shape(UnlockShape.byName(shapeName))
                 .pos(clampedX, clampedY)
                 .build();
+        if (task != null) {
+            entry = EntrySettings.apply(entry, catalog, "paste_task 0 " + task);
+            if (entry == null) return Result.error("gui.the_end_game.etericon.editor.error.action");
+        }
         Map<ResourceLocation, BookEntry> entries = new LinkedHashMap<>(catalog.entries());
         entries.put(id, entry);
-        if (!writeEntry(player, entry)) { return Result.error("gui.the_end_game.etericon.editor.error.save"); }
-        apply(player, new BookCatalog(catalog.chapters(), entries, catalog.pages()));
+        if (!save(player, catalog, new BookCatalog(catalog.chapters(), entries, catalog.pages()))) return Result.error("gui.the_end_game.etericon.editor.error.save");
         return Result.ok("gui.the_end_game.etericon.editor.created", id.toString());
     }
 
@@ -78,7 +86,7 @@ public final class EtericonEditor {
         BookEntry parentEntry = catalog.entry(parent);
         if (entry == null) { return Result.error("gui.the_end_game.etericon.editor.error.missing", id.toString()); }
         if (parentEntry == null) { return Result.error("gui.the_end_game.etericon.editor.error.missing", parent.toString()); }
-        if (entry.id().equals(parentEntry.id())) { return Result.error("gui.the_end_game.etericon.editor.error.self"); }
+        if (MapEdits.reaches(catalog.entries(), parent, id)) { return Result.error("gui.the_end_game.etericon.editor.error.self"); }
         if (entry.requires().contains(parentEntry.id())) { return Result.error("gui.the_end_game.etericon.editor.error.has_parent", parentEntry.id().toString()); }
         List<ResourceLocation> requires = new ArrayList<>(entry.requires());
         requires.add(parentEntry.id());
@@ -124,33 +132,27 @@ public final class EtericonEditor {
         try {
             int x = Math.clamp(Integer.parseInt(parts[1]), -BookEntry.MAP_LIMIT, BookEntry.MAP_LIMIT);
             int y = Math.clamp(Integer.parseInt(parts[2]), -BookEntry.MAP_LIMIT, BookEntry.MAP_LIMIT);
+            if (parts[0].equals("from_task")) {
+                var values = parts[3].split(" ", 5);
+                if (values.length < 4) return invalid;
+                return create(player, values[3], values.length == 5 ? values[4] : "", chapterId, x, y, "circle",
+                        values[0] + " " + values[1] + " " + values[2]);
+            }
             if (parts[0].equals("paste")) {
-                var source = catalog.entry(ResourceLocation.parse(parts[3]));
-                if (source == null) return invalid;
-                String path = source.id().getPath();
-                String prefix = path.substring(0, Math.min(80, path.length())) + "_copy";
-                ResourceLocation copyId = parseId(prefix);
-                for (int n = 2; copyId != null && (catalog.entry(copyId) != null || isEditable(player, copyId)); n++) {
-                    copyId = parseId(prefix + n);
-                }
-                if (copyId == null) return invalid;
-                var copy = new BookEntry(copyId, id, source.title(), source.tooltip(), source.shape(), x, y,
-                        source.requires(), source.unlocks(), source.startUnlocked(), source.visibility(), source.icon(),
-                        source.pages(), source.availablePages(), source.openedPages(), source.stages(), source.hiddenUntil(),
-                        source.stagePages(), source.stageFill(), source.requiredStages());
-                if (!writeEntry(player, copy)) return Result.error("gui.the_end_game.etericon.editor.error.save");
-                var entries = new LinkedHashMap<>(catalog.entries());
-                entries.put(copyId, copy);
-                apply(player, new BookCatalog(catalog.chapters(), entries, catalog.pages()));
-                return Result.ok("gui.the_end_game.etericon.editor.created", copyId.toString());
+                return batch(player, new MapEditPayload(BookManager.version(), MapEditPayload.Action.PASTE,
+                        id, List.of(ResourceLocation.parse(parts[3])), List.of(), id, x, y));
+            }
+            if (parts[0].startsWith("chapter_")) {
+                var next = ChapterEditor.manage(catalog, catalog.chapter(id), parts[0], parts[3]);
+                if (next == null) return invalid;
+                if (!save(player, catalog, next)) return Result.error("gui.the_end_game.etericon.editor.error.save");
+                return Result.ok("gui.the_end_game.etericon.editor.updated", id.toString());
             }
             var chapter = ChapterEditor.edit(catalog, catalog.chapter(id), parts[0], x, y, parts[3]);
             if (chapter == null) return invalid;
-            String json = GSON.toJson(chapter.toJson(player.server.registryAccess()));
-            if (!writeData(player, id, "chapters", json)) return Result.error("gui.the_end_game.etericon.editor.error.save");
             var chapters = new LinkedHashMap<>(catalog.chapters());
             chapters.put(id, chapter);
-            apply(player, new BookCatalog(chapters, catalog.entries(), catalog.pages()));
+            if (!save(player, catalog, new BookCatalog(chapters, catalog.entries(), catalog.pages()))) return Result.error("gui.the_end_game.etericon.editor.error.save");
             return Result.ok("gui.the_end_game.etericon.editor.updated", id.toString());
         } catch (IllegalArgumentException | net.minecraft.ResourceLocationException ex) {
             return invalid;
@@ -158,30 +160,46 @@ public final class EtericonEditor {
     }
 
     public static Result move(ServerPlayer player, String version, List<ResourceLocation> ids, int dx, int dy) {
-        var invalid = Result.error("gui.the_end_game.etericon.editor.error.action");
-        if (!BookManager.version().equals(version) || ids.isEmpty() || ids.size() > 1024
-                || Math.abs((long) dx) > 100000 || Math.abs((long) dy) > 100000) return invalid;
-        BookCatalog catalog = BookManager.getOrJavaOnly();
-        var entries = new LinkedHashMap<>(catalog.entries());
-        ResourceLocation chapter = null;
-        for (var id : ids) {
-            var entry = catalog.entry(id);
-            if (entry == null || !id.equals(parseId(id.toString())) || entries.get(id) != entry) return invalid;
-            if (chapter != null && !chapter.equals(entry.chapter())) return invalid;
-            chapter = entry.chapter();
-            if (!isEditable(player, id)) return Result.error("gui.the_end_game.etericon.editor.error.not_editable", id.toString());
-            entries.put(id, entry.moved(dx, dy));
+        var entry = ids.isEmpty() ? null : BookManager.getOrJavaOnly().entry(ids.getFirst());
+        if (entry == null) return Result.error("gui.the_end_game.etericon.editor.error.id");
+        return batch(player, new MapEditPayload(version, MapEditPayload.Action.MOVE, entry.chapter(), ids, List.of(), null, dx, dy));
+    }
+
+    public static Result batch(ServerPlayer player, MapEditPayload edit) {
+        String prefix = "gui.the_end_game.etericon.editor.";
+        if (!BookManager.version().equals(edit.version())) return Result.error(prefix + "error.action");
+        if (edit.action() == MapEditPayload.Action.UNDO || edit.action() == MapEditPayload.Action.REDO) {
+            return EditorHistory.step(player, edit.action() == MapEditPayload.Action.REDO)
+                    ? Result.ok(prefix + "history_ok") : Result.error(prefix + "history_empty");
         }
-        List<ResourceLocation> written = new ArrayList<>();
-        for (var id : ids) {
-            written.add(id);
-            if (!writeEntry(player, entries.get(id))) {
-                for (var saved : written) writeEntry(player, catalog.entry(saved));
-                return invalid;
-            }
-        }
-        apply(player, new BookCatalog(catalog.chapters(), entries, catalog.pages()));
-        return Result.ok("gui.the_end_game.etericon.editor.updated", ids.size());
+        var catalog = BookManager.getOrJavaOnly();
+        var updated = MapEdits.prepare(catalog, edit, id -> isEditable(player, id));
+        if (updated == null) return Result.error(prefix + "invalid_batch");
+        if (!save(player, catalog, updated)) return Result.error(prefix + "error.save");
+        return Result.ok(prefix + "updated", edit.entries().size() + edit.objects().size());
+    }
+
+    private static boolean save(ServerPlayer player, BookCatalog catalog, BookCatalog updated) {
+        if (!EditorHistory.commit(player, catalog, updated, true)) return false;
+        NetworkInit.broadcastCatalog();
+        return true;
+    }
+
+    public static Result text(ServerPlayer player, String entryId, String request) {
+        var catalog = BookManager.getOrJavaOnly();
+        var id = parseId(entryId);
+        var source = id == null ? null : catalog.entry(id);
+        String[] parts = request.split("\n", -1);
+        if (source == null || parts.length != 2 || !parts[1].isEmpty() && !parts[1].startsWith("+"))
+            return Result.error("gui.the_end_game.etericon.editor.error.action");
+        var name = parts[0].isBlank() ? source.title() : Component.literal(parts[0]);
+        var tooltip = parts[1].isEmpty() ? source.tooltip() : Component.literal(parts[1].substring(1));
+        var entry = new BookEntry(id, source.chapter(), name, tooltip, source.shape(), source.x(), source.y(),
+                source.requires(), source.unlocks(), source.startUnlocked(), source.visibility(), source.icon(),
+                source.pages(), source.availablePages(), source.openedPages(), source.stages(), source.hiddenUntil(),
+                source.stagePages(), source.stageFill(), source.requiredStages(), source.appearance());
+        if (!replace(player, catalog, entry)) return Result.error("gui.the_end_game.etericon.editor.error.save");
+        return Result.ok("gui.the_end_game.etericon.editor.updated", id.toString());
     }
 
     public static Result configure(ServerPlayer player, String entryId, String request) {
@@ -235,23 +253,22 @@ public final class EtericonEditor {
         BookCatalog catalog = BookManager.getOrJavaOnly();
         if (catalog.entry(id) == null) { return Result.error("gui.the_end_game.etericon.editor.error.missing", id.toString()); }
         if (!isEditable(player, id)) { return Result.error("gui.the_end_game.etericon.editor.error.not_editable", id.toString()); }
-        Map<ResourceLocation, BookEntry> entries = new LinkedHashMap<>(catalog.entries());
-        entries.remove(id);
-        apply(player, new BookCatalog(catalog.chapters(), entries, catalog.pages()));
-        deleteFile(player, id);
+        var result = batch(player, new MapEditPayload(BookManager.version(), MapEditPayload.Action.DELETE,
+                catalog.entry(id).chapter(), List.of(id), List.of(), null, 0, 0));
+        if (!result.ok()) return result;
         return Result.ok("gui.the_end_game.etericon.editor.deleted", id.toString());
     }
 
-    private static BookEntry withRequires(BookEntry source, List<ResourceLocation> requires) {
+    static BookEntry withRequires(BookEntry source, List<ResourceLocation> requires) {
         return new BookEntry(source.id(), source.chapter(), source.title(), source.tooltip(), source.shape(), source.x(), source.y(),
                 requires, source.unlocks(), source.startUnlocked(), source.visibility(), source.icon(),
-                source.pages(), source.availablePages(), source.openedPages(), source.stages(), source.hiddenUntil(), source.stagePages(), source.stageFill(), source.requiredStages());
+                source.pages(), source.availablePages(), source.openedPages(), source.stages(), source.hiddenUntil(), source.stagePages(), source.stageFill(), source.requiredStages(), source.appearance());
     }
 
     private static BookEntry withUnlocks(BookEntry source, List<UnlockCondition> unlocks) {
         return new BookEntry(source.id(), source.chapter(), source.title(), source.tooltip(), source.shape(), source.x(), source.y(),
                 source.requires(), unlocks, source.startUnlocked(), source.visibility(), source.icon(),
-                source.pages(), source.availablePages(), source.openedPages(), source.stages(), source.hiddenUntil(), source.stagePages(), source.stageFill(), source.requiredStages());
+                source.pages(), source.availablePages(), source.openedPages(), source.stages(), source.hiddenUntil(), source.stagePages(), source.stageFill(), source.requiredStages(), source.appearance());
     }
 
     static boolean replace(ServerPlayer player, BookCatalog catalog, BookEntry entry) {
@@ -260,21 +277,16 @@ public final class EtericonEditor {
 
     private static boolean replace(ServerPlayer player, BookCatalog catalog, BookEntry entry, int removedStage) {
         if (!isEditable(player, entry.id())) { return false; }
-        if (!writeEntry(player, entry)) { return false; }
+        Map<ResourceLocation, BookEntry> entries = new LinkedHashMap<>(catalog.entries());
+        entries.put(entry.id(), entry);
+        if (!EditorHistory.commit(player, catalog, new BookCatalog(catalog.chapters(), entries, catalog.pages()), removedStage == 0)) return false;
         if (removedStage > 0) {
             for (ServerPlayer online : player.server.getPlayerList().getPlayers()) {
                 EtericonApi.getProgress(online).onStageRemoved(entry, removedStage);
             }
         }
-        Map<ResourceLocation, BookEntry> entries = new LinkedHashMap<>(catalog.entries());
-        entries.put(entry.id(), entry);
-        apply(player, new BookCatalog(catalog.chapters(), entries, catalog.pages()));
-        return true;
-    }
-
-    private static void apply(ServerPlayer player, BookCatalog catalog) {
-        BookManager.set(catalog);
         NetworkInit.broadcastCatalog();
+        return true;
     }
 
     /** Узел можно править, только если он лежит файлом — иначе это контент из кода/датапака. */
@@ -285,39 +297,7 @@ public final class EtericonEditor {
         return false;
     }
 
-    private static boolean writeEntry(ServerPlayer player, BookEntry entry) {
-        HolderLookup.Provider provider = player.server.registryAccess();
-        String json = GSON.toJson(entry.toJson(provider));
-        return writeData(player, entry.id(), "entries", json);
-    }
-
-    private static boolean writeData(ServerPlayer player, ResourceLocation id, String folder, String json) {
-        boolean world = false;
-        for (Path directory : entryDirectories(player)) {
-            Path file = directory.resolveSibling(folder).resolve(id.getPath() + ".json");
-            try {
-                Files.createDirectories(file.getParent());
-                Files.writeString(file, json, StandardCharsets.UTF_8);
-                if (isWorldDirectory(player, directory)) { world = true; }
-            } catch (IOException exception) {
-                LOGGER.error("Unable to save Etericon {} to {}", id, file, exception);
-            }
-        }
-        return world;
-    }
-
-    private static void deleteFile(ServerPlayer player, ResourceLocation id) {
-        for (Path directory : entryDirectories(player)) {
-            Path file = directory.resolve(id.getPath() + ".json");
-            try {
-                Files.deleteIfExists(file);
-            } catch (IOException exception) {
-                LOGGER.error("Unable to delete Etericon entry file {}", file, exception);
-            }
-        }
-    }
-
-    private static boolean isWorldDirectory(ServerPlayer player, Path directory) {
+    static boolean isWorldDirectory(ServerPlayer player, Path directory) {
         return directory.equals(worldEntriesDirectory(player.server));
     }
 

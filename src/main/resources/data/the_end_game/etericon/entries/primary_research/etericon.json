@@ -8,8 +8,8 @@
   "chapter": "the_end_game:primary_research",
   "stage_fill": "shards",
   "shape": "pentagon",
-  "x": 2.0,
-  "y": 37.0,
+  "x": -65.0,
+  "y": 0.0,
   "start_unlocked": true,
   "stages": [
     {
@@ -112,6 +112,16 @@
   "pages": [
     {
       "left": [
+        {
+          "type": "title",
+          "text": "sdsdsdsds",
+          "center": true,
+          "scale": 0.95,
+          "color": "#FF2A1A0E",
+          "x": 0,
+          "y": 0,
+          "gap": 2
+        },
         {
           "type": "multiblock",
           "id": "the_end_game:selection_1",

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import static the_end_game.init.item.etericon.client.editor.EditorTheme.*;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -29,15 +30,7 @@ import java.util.List;
 import java.util.Locale;
 
 public final class EditorDependencies {
-    private static final int PAPER = 0xFFEFDCB4;
-    private static final int PAPER_DARK = 0xFFD8BF94;
-    private static final int BORDER = 0xFF7B5733;
-    private static final int TEXT = 0xFF3B2A1A;
-    private static final int TEXT_DIM = 0xFF8A6A45;
-    private static final int FIELD = 0xFFFFF7E6;
-    private static final int HOVER = 0x22000000;
-    private static final int CHECK = 0xFF4F7A3C;
-    private static final int TOOLTIP = 0xF51A1410;
+
 
     private static final int PANEL_WIDTH = 226;
     private static final int PANEL_HEIGHT = 148;
@@ -73,7 +66,11 @@ public final class EditorDependencies {
     private TheoryResearchRegistry.Research hoveredTheory;
     private int hoveredRowY;
 
-    public EditorDependencies(EtericonScreen screen) {
+    private final CurveEditor curves;
+    private String lineHint;
+
+    EditorDependencies(EtericonScreen screen, CurveEditor curves) {
+        this.curves = curves;
         this.screen = screen;
     }
 
@@ -129,8 +126,8 @@ public final class EditorDependencies {
 
     public boolean mouseScrolled(double scrollY) {
         if (!this.open || scrollY == 0.0) { return false; }
-        int mouseX = this.screen.sceneMouseX();
-        int mouseY = this.screen.sceneMouseY();
+        int mouseX = this.screen.editorMouseX();
+        int mouseY = this.screen.editorMouseY();
         if (!this.screen.isInside(mouseX, mouseY, this.panelX, this.panelY, PANEL_WIDTH, PANEL_HEIGHT)) { return false; }
         scrollBy(scrollY > 0.0 ? -1 : 1);
         return true;
@@ -151,9 +148,10 @@ public final class EditorDependencies {
         place();
         graphics.flush();
         drawPanel(graphics);
-        this.screen.drawCentered(graphics, entry.title(), this.panelX + PANEL_WIDTH / 2, this.panelY + TITLE_Y, TITLE_SCALE, TEXT);
+        this.screen.drawCentered(graphics, fit(entry.title().getString(), 145), this.panelX + PANEL_WIDTH / 2, this.panelY + TITLE_Y, TITLE_SCALE, TEXT);
         drawTabs(graphics);
         drawSearch(graphics);
+        lineHint = null;
         drawList(graphics, entry);
         drawFooter(graphics);
         if (this.hoveredTheory != null) { drawTheoryTooltip(graphics, this.hoveredTheory, this.hoveredRowY); }
@@ -169,9 +167,7 @@ public final class EditorDependencies {
     }
 
     private void drawPanel(GuiGraphics graphics) {
-        graphics.fill(this.panelX, this.panelY, this.panelX + PANEL_WIDTH, this.panelY + PANEL_HEIGHT, PAPER);
-        graphics.fill(this.panelX, this.panelY, this.panelX + PANEL_WIDTH, this.panelY + 1, PAPER_DARK);
-        this.screen.drawBorder(graphics, this.panelX, this.panelY, PANEL_WIDTH, PANEL_HEIGHT, BORDER);
+        EditorTheme.panel(graphics, panelX, panelY, PANEL_WIDTH, PANEL_HEIGHT);
         this.screen.addClickable(this.panelX, this.panelY, PANEL_WIDTH, PANEL_HEIGHT, () -> {});
     }
 
@@ -185,10 +181,9 @@ public final class EditorDependencies {
 
     private void tabButton(GuiGraphics graphics, int x, boolean active, int width, Component label, Runnable action) {
         int y = this.panelY + TAB_Y;
-        boolean hovered = this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), x, y, width, TAB_HEIGHT);
-        graphics.fill(x, y, x + width, y + TAB_HEIGHT, active ? PAPER_DARK : hovered ? FIELD : PAPER);
-        this.screen.drawBorder(graphics, x, y, width, TAB_HEIGHT, active ? BORDER : PAPER_DARK);
-        this.screen.drawCentered(graphics, label, x + width / 2, y + 4, TAB_SCALE, active ? TEXT : TEXT_DIM);
+        boolean hovered = this.screen.isInside(this.screen.editorMouseX(), this.screen.editorMouseY(), x, y, width, TAB_HEIGHT);
+        EditorTheme.button(graphics, x, y, width, TAB_HEIGHT, hovered, active);
+        this.screen.drawCentered(graphics, label, x + width / 2, y + 4, TAB_SCALE, active || hovered ? ACCENT : TEXT);
         this.screen.addClickable(x, y, width, TAB_HEIGHT, action);
     }
 
@@ -221,7 +216,7 @@ public final class EditorDependencies {
         int width = PANEL_WIDTH - PAD * 2;
         int height = ROW_HEIGHT * VISIBLE_ROWS;
         this.hoveredTheory = null;
-        this.screen.enableScissor(graphics, x, y, width, height);
+        this.screen.editorScissor(graphics, x, y, width, height);
         graphics.flush();
         if (this.tab == 0) { drawParents(graphics, entry, x, y, width); }
         else { drawTheories(graphics, entry, x, y, width); }
@@ -242,7 +237,18 @@ public final class EditorDependencies {
             hoverFill(graphics, x, rowY, width);
             drawCheckbox(graphics, x + 2, rowY + 2, checked);
             boolean staged = checked && parent.hasStages();
-            int checkWidth = staged ? width - 76 : width;
+            boolean local = checked && entry.chapter().equals(parent.chapter());
+            int checkWidth = width - (staged ? 76 : 0) - (local ? 42 : 0);
+            if (local) {
+                var line = entry.appearance().line(parent.id());
+                var group = new EntrySelection.Group(entry.chapter(), List.of(entry.id()), List.of());
+                int right = x + width;
+                lineButton(graphics, right - 42, rowY, line.hidden() ? "–" : "+", line.hidden() ? "show_line" : "hide_line",
+                        () -> group.send(the_end_game.init.item.etericon.network.editor.MapEditPayload.Action.TOGGLE_LINE, parent.id(), 0, 0));
+                lineButton(graphics, right - 28, rowY, "~", "edit_curve", () -> { close(); curves.open(entry, parent); });
+                if (line.curve() != null) lineButton(graphics, right - 14, rowY, "×", "reset_curve",
+                        () -> group.send(the_end_game.init.item.etericon.network.editor.MapEditPayload.Action.CLEAR_CURVE, parent.id(), 0, 0));
+            }
             Component label = fit(parent.title().getString(), checkWidth - 16);
             this.screen.drawScaledText(graphics, label, x + 13, rowY + 3, ROW_SCALE, checked ? TEXT : TEXT_DIM, false);
             String parentId = parent.id().toString();
@@ -287,7 +293,7 @@ public final class EditorDependencies {
             drawCheckbox(graphics, x + 2, rowY + 2, checked);
             Component label = fit(theoryName(research.id()).getString(), width - 20);
             this.screen.drawScaledText(graphics, label, x + 13, rowY + 3, ROW_SCALE, checked ? TEXT : TEXT_DIM, false);
-            if (this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), x, rowY, width, ROW_HEIGHT)) {
+            if (this.screen.isInside(this.screen.editorMouseX(), this.screen.editorMouseY(), x, rowY, width, ROW_HEIGHT)) {
                 this.hoveredTheory = research;
                 this.hoveredRowY = rowY;
             }
@@ -299,14 +305,21 @@ public final class EditorDependencies {
         }
     }
 
+    private void lineButton(GuiGraphics g, int x, int y, String symbol, String hint, Runnable action) {
+        boolean hover = screen.isInside(screen.editorMouseX(), screen.editorMouseY(), x, y, 13, 11);
+        if (hover) lineHint = hint;
+        EditorTheme.button(g, x, y, 13, 11, hover, false);
+        screen.drawCentered(g, Component.literal(symbol), x + 6, y + 3, 0.6F, hover ? ACCENT : TEXT);
+        screen.addClickable(x, y, 13, 11, action);
+    }
+
     private void drawFooter(GuiGraphics graphics) {
         int y = this.panelY + FOOTER_Y;
-        this.screen.drawScaledText(graphics, Component.translatable("gui.the_end_game.etericon.editor.dep.hint"),
+        this.screen.drawScaledText(graphics, Component.translatable("gui.the_end_game.etericon.editor." + (lineHint == null ? "dep.hint" : "menu." + lineHint)),
                 this.panelX + PAD, y + 4, HINT_SCALE, TEXT_DIM, false);
         int x = this.panelX + PANEL_WIDTH - PAD - BUTTON_WIDTH;
-        boolean hovered = this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), x, y, BUTTON_WIDTH, FOOTER_HEIGHT);
-        graphics.fill(x, y, x + BUTTON_WIDTH, y + FOOTER_HEIGHT, hovered ? PAPER_DARK : FIELD);
-        this.screen.drawBorder(graphics, x, y, BUTTON_WIDTH, FOOTER_HEIGHT, BORDER);
+        boolean hovered = this.screen.isInside(this.screen.editorMouseX(), this.screen.editorMouseY(), x, y, BUTTON_WIDTH, FOOTER_HEIGHT);
+        EditorTheme.button(graphics, x, y, BUTTON_WIDTH, FOOTER_HEIGHT, hovered, false);
         this.screen.drawCentered(graphics, Component.translatable("gui.the_end_game.etericon.editor.dep.done"), x + BUTTON_WIDTH / 2, y + 4, TAB_SCALE, TEXT);
         this.screen.addClickable(x, y, BUTTON_WIDTH, FOOTER_HEIGHT, this::close);
     }
@@ -327,8 +340,8 @@ public final class EditorDependencies {
         graphics.fill(x, y, x + width, y + height, TOOLTIP);
         this.screen.drawBorder(graphics, x, y, width, height, BORDER);
         drawTheoryModel(graphics, research, x + 4, y + 4, MODEL_SIZE);
-        this.screen.drawScaledText(graphics, name, x + MODEL_SIZE + 8, y + 5, ROW_SCALE, 0xFFEFDCB4, false);
-        this.screen.drawScaledText(graphics, meta, x + MODEL_SIZE + 8, y + 17, HINT_SCALE, 0xFFA8967A, false);
+        this.screen.drawScaledText(graphics, name, x + MODEL_SIZE + 8, y + 5, ROW_SCALE, TEXT, false);
+        this.screen.drawScaledText(graphics, meta, x + MODEL_SIZE + 8, y + 17, HINT_SCALE, TEXT_DIM, false);
     }
 
     private void drawTheoryModel(GuiGraphics graphics, TheoryResearchRegistry.Research research, int x, int y, int size) {
@@ -424,8 +437,8 @@ public final class EditorDependencies {
     }
 
     private void hoverFill(GuiGraphics graphics, int x, int rowY, int width) {
-        if (this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), x, rowY, width, ROW_HEIGHT)) {
-            graphics.fill(x, rowY, x + width, rowY + ROW_HEIGHT, HOVER);
+        if (this.screen.isInside(this.screen.editorMouseX(), this.screen.editorMouseY(), x, rowY, width, ROW_HEIGHT)) {
+            EditorTheme.highlight(graphics, x, rowY, width, ROW_HEIGHT, false);
         }
     }
 

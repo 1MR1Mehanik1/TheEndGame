@@ -51,7 +51,7 @@ public record BookChapter(ResourceLocation id, Component title, Component subtit
             if (condition.isSatisfied(progress)) { return true; }
         }
         for (BookEntry entry : catalog.entriesFor(this.id)) {
-            if (entry.isVisible(progress)) { return true; }
+            if (entry.isVisible(progress, catalog)) { return true; }
         }
         return false;
     }

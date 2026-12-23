@@ -114,7 +114,7 @@ public final class ResearchConditions extends SimpleJsonResourceReloadListener {
             if (progress.isForgotten(entry.id()) || progress.stateOf(entry) == EntryState.OPENED) continue;
             if (catalog.chapter(entry.chapter()) == null) continue;
             if (!progress.started(entry) && !entry.startUnlocked() && !EntryAccess.requirementsMet(entry, progress)) continue;
-            if (!entry.isVisible(progress)) {
+            if (!entry.isVisible(progress, catalog)) {
                 if (entry.visibility() == EntryVisibility.HIDDEN_UNTIL) collect(entry.hiddenUntil(), progress, kill, ids);
                 continue;
             }

@@ -31,9 +31,9 @@ public final class EntryNodeLayer {
         int contentBottom = viewY + viewHeight;
         boolean mouseInMap = !this.screen.editorMenuOpen() && !this.screen.overlayBase() && !this.map.overlayHovered()
                 && this.screen.isInside(this.screen.sceneMouseX(), this.screen.sceneMouseY(), viewX, viewY, viewWidth, viewHeight);
-        int box = this.map.nodeBoxSize();
-        float zoom = (float) this.map.zoom();
         for (BookEntry entry : entries) {
+            int box = map.nodeBoxSize(entry);
+            float zoom = box / 24F;
             int centerX = (int) this.map.selection().x(entry);
             int centerY = (int) this.map.selection().y(entry);
             int left = centerX - box / 2;
@@ -67,7 +67,7 @@ public final class EntryNodeLayer {
                 if (dimNode) RenderSystem.setShaderColor(0.35F, 0.35F, 0.35F, 1.0F);
             }
             float fit = (box - 2.0F) / Math.max(nativeWidth, nativeHeight);
-            float scale = Math.max(0.2F, Math.min(zoom, fit));
+            float scale = Math.min(zoom, fit);
             float x = left + box / 2.0F;
             float y = top + box / 2.0F;
             if (entry.icon() instanceof BookIcon.ItemIcon item) {

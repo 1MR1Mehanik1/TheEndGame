@@ -82,7 +82,7 @@ public final class EtericonApi {
         for (BookEntry entry : catalog.entries().values()) {
             if (progress.stateOf(entry) == EntryState.AVAILABLE
                     && before.getOrDefault(entry.id(), EntryState.LOCKED) != EntryState.AVAILABLE
-                    && entry.isVisible(progress)) {
+                    && entry.isVisible(progress, catalog)) {
                 notices.add(entry.id());
             }
         }

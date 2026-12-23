@@ -50,7 +50,7 @@ public final class BookCatalog {
 
     public List<BookChapter> sortedChapters() {
         List<BookChapter> result = new ArrayList<>(this.chapters.values());
-        result.sort(Comparator.comparingInt(BookChapter::order).thenComparing(chapter -> chapter.id().toString()));
+        result.sort(Comparator.comparing((BookChapter c) -> c.layout().group()).thenComparingInt(BookChapter::order).thenComparing(chapter -> chapter.id().toString()));
         return result;
     }
 

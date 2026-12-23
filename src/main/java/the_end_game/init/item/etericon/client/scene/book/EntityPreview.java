@@ -23,7 +23,7 @@ public final class EntityPreview {
 
     public static void clear() { CACHE.clear(); }
 
-    public static void draw(GuiGraphics graphics, ResourceLocation id, int x, int y, int width, int height, float partialTick, boolean rotate) {
+    public static void draw(GuiGraphics graphics, ResourceLocation id, int x, int y, int width, int height, float partialTick, boolean rotate, float zoom) {
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
         Level level = Minecraft.getInstance().level;
         if (type == null || level == null) {
@@ -45,14 +45,15 @@ public final class EntityPreview {
         }
         try {
             EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-            float scale = (float) (height / Math.max(1.0, entity.getBbHeight())) * 0.82F;
+            float scale = (float) (height / Math.max(1.0, entity.getBbHeight())) * 0.82F * zoom;
             float yaw = rotate && level != null ? (level.getGameTime() + partialTick) * 2.5F : 180.0F;
             graphics.pose().pushPose();
-            graphics.pose().translate(x + width / 2.0F, y + height / 2.0F, 50.0F);
-            graphics.pose().scale(-scale, scale, scale);
-            graphics.pose().translate(0.0F, -entity.getBbHeight() / 2.0F, 0.0F);
-            dispatcher.render(entity, 0.0, 0.0, 0.0, yaw, partialTick, graphics.pose(), graphics.bufferSource(), 0xF000F0);
-            graphics.pose().popPose();
+            try {
+                graphics.pose().translate(x + width / 2.0F, y + height / 2.0F, 50.0F);
+                graphics.pose().scale(-scale, scale, scale);
+                graphics.pose().translate(0.0F, -entity.getBbHeight() / 2.0F, 0.0F);
+                dispatcher.render(entity, 0.0, 0.0, 0.0, yaw, partialTick, graphics.pose(), graphics.bufferSource(), 0xF000F0);
+            } finally { graphics.pose().popPose(); }
             graphics.flush();
         } catch (Throwable throwable) {
             LOGGER.warn("Unable to render entity {} in Etericon", id, throwable);

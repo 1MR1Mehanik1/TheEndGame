@@ -29,7 +29,7 @@ public final class MapRenderLayers {
     public static void drawContent(MapScene scene, GuiGraphics graphics, BookChapter chapter, List<BookEntry> entries,
                             BookProgress progress, boolean searching, boolean editing) {
         if (editing) { scene.drawEditorGrid(graphics); }
-        scene.drawConnections(graphics, chapter, entries, progress, searching, editing);
+        scene.drawConnections(graphics, chapter, progress, searching, editing);
         EntryItemRenderer items = new EntryItemRenderer();
         graphics.flush();
         graphics.pose().pushPose();

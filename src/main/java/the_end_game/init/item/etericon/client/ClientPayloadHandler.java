@@ -19,8 +19,13 @@ import the_end_game.init.item.etericon.network.book.OpenEntryPayload;
 import the_end_game.init.item.etericon.network.book.ProgressNoticePayload;
 import the_end_game.init.item.etericon.network.book.ProgressPayload;
 import the_end_game.init.item.etericon.network.editor.EditConditionPayload;
+import the_end_game.init.item.etericon.network.editor.EditPagesPayload;
 
 public final class ClientPayloadHandler {
+    public static void handlePages(EditPagesPayload reply) {
+        if (Minecraft.getInstance().screen instanceof EtericonScreen screen) screen.pagesReply(reply);
+    }
+
     public static void handleCondition(EditConditionPayload reply) {
         if (Minecraft.getInstance().screen instanceof EtericonScreen screen) screen.conditionReply(reply);
     }
